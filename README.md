@@ -6,7 +6,7 @@ Un videogioco romantico e comico in italiano, da giocare nel browser: da soli o 
 
 Dopo la prima visita si apre anche senza internet. Sul telefono conviene l'icona nella schermata Home: su iPhone con Condividi in Safari, su Android dal menu di Chrome.
 
-Fra un appuntamento e l'altro si corre: Milano, le terme, il sogno di Disneyland, Berlino. A rovinare la festa ci prova Alfio, capelli lunghi e barba lunga: spunta a Milano, alle terme e nel sogno, e la resa dei conti è sulla pista del Company. A Berlino non c'è. Chi non ha voglia di correre preme «Salta».
+Da un ricordo all'altro si corre: Milano, le terme, il sogno di Disneyland, Berlino. Prima di Berlino c'è l'agenda, con cinque appuntamenti: ne bastano due, a scelta, e si parte per il 28 gennaio. Al Company si balla, finché Alfio, capelli lunghi e barba lunga, non spegne la musica: la pista va riconquistata. Chi ha fretta preme «Salta scena», sempre in alto a destra.
 
 L'audio parte al primo tocco o al primo tasto: di solito i browser non lasciano suonare una pagina appena aperta. Su iPhone, se il telefono è in silenzioso, il gioco tace anche con l'icona accesa.
 
