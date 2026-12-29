@@ -120,6 +120,14 @@
   Save.d.partita è il segnalibro di «Continua»: chi rientra in un ricordo di prima lo cambia solo quando supera qualcosa.
   Se il browser non lascia conservare niente, Save.dura è falso e il gioco lo dice: resta il codice.
 
+  L'AUDIO
+  I browser tengono zitta una pagina finché chi gioca non la tocca o non preme un tasto: è una regola loro e non si
+  aggira. L'impianto (09-audio.js) si monta appena la pagina si apre: dove è permesso la musica parte da sola, altrove
+  l'icona resta barrata e nel titolo uno dei due chiede un tocco. Il tocco che sveglia l'audio non lo spegne mai,
+  nemmeno se cade sull'icona: perciò i tasti dell'audio chiamano tastoAudio(), mai setMute(), e per sapere se l'audio
+  è spento c'è audioSpento(), non Save.d.mute. Per provarlo, Chromium va aperto con l'opzione
+  autoplay-policy=document-user-activation-required.
+
   LE PROVE
   La pagina espone window.TRE.
   - TRE.liv(n, x) apre un livello: 0 Milano, 2 terme, 3 Disneyland, 5 Berlino. x è il punto della strada.
@@ -441,7 +449,7 @@ addEventListener('keydown', e => {
   const a = KEYMAP[e.code];
   if (a) e.preventDefault();
   if (e.repeat) return;
-  wakeAudio();
+  alGesto();
   In.q.push({ c: e.code, t: performance.now() / 1000 });
   if (a) press(a);
   if (a !== 'mute' && a !== 'full') UI.kb = true;
@@ -451,7 +459,7 @@ addEventListener('blur', () => { In.held = {}; if (Game.sc && Game.sc.blur) Game
 const toV = e => { const g = V.gira; In.px = ((g ? e.clientY : e.clientX) - V.l) * V.k; In.py = ((g ? V.iw - e.clientX : e.clientY) - V.t) * V.k; };
 addEventListener('pointermove', e => { if (document.body.classList.contains('foglio')) return; toV(e); In.moved = true; });
 addEventListener('pointerdown', e => {
-  wakeAudio();
+  alGesto();
   if (e.pointerType === 'touch' && !In.touch) { In.touch = true; document.body.classList.add('tocco'); fit(); }
   if (e.target !== cv && e.target !== _tutto && e.target !== document.body && e.target !== document.documentElement) return;
   toV(e); In.moved = true; In.down = true;
@@ -500,7 +508,7 @@ function pollPad() {
       jump: g.buttons[0]?.pressed || g.buttons[2]?.pressed, back: g.buttons[9]?.pressed || g.buttons[1]?.pressed, power: g.buttons[3]?.pressed || g.buttons[5]?.pressed || g.buttons[7]?.pressed, cambia: g.buttons[4]?.pressed || g.buttons[6]?.pressed
     };
     for (const a in st) {
-      if (st[a] && !_gp[a]) { press(a); UI.kb = true; wakeAudio(); In.q.push({ c: 'pad-' + a, t: performance.now() / 1000 }); }
+      if (st[a] && !_gp[a]) { press(a); UI.kb = true; alGesto(); In.q.push({ c: 'pad-' + a, t: performance.now() / 1000 }); }
       if (!st[a] && _gp[a]) release(a);
       _gp[a] = st[a];
     }
@@ -698,7 +706,7 @@ function tick(now) {
   Game.fps = lerp(Game.fps, 1 / dt, .05);
   dt = min(dt, .05); Game.t += dt; controllaVista(); _ora = Game.t; if (++_giro % 90 === 0) spazza();
   pollPad();
-  if (In.hit.mute) { setMute(!Save.d.mute); }
+  if (In.hit.mute) tastoAudio();
   if (In.hit.full) toggleFull();
   UI.lock = max(0, UI.lock - dt);
   if (Game.trDir === 1) {
@@ -2378,7 +2386,7 @@ class Fx {
 }
 /* menu di pausa condiviso da tutte le scene di gioco */
 function pausaMenu(c, S, rifai) {
-  const V_ = [['p1', 'Riprendi', () => { S.pausa = false; }], ['p2', 'Ricomincia', () => go(rifai)], ['p3', Save.d.mute ? 'Audio: spento' : 'Audio: acceso', () => setMute(!Save.d.mute)], ['p6', 'Musica', apriMusica], ['p7', 'Salva e carica', apriSalva], ...(V.girabile ? [['p4', V.gira ? 'Schermo dritto' : 'Gira lo schermo', giraSchermo]] : document.fullscreenEnabled ? [['p4', 'Schermo intero', toggleFull]] : []), ['p5', 'Torna al titolo', () => go(() => new Titolo())]];
+  const V_ = [['p1', 'Riprendi', () => { S.pausa = false; }], ['p2', 'Ricomincia', () => go(rifai)], ['p3', audioSpento() ? 'Audio: spento' : 'Audio: acceso', tastoAudio], ['p6', 'Musica', apriMusica], ['p7', 'Salva e carica', apriSalva], ...(V.girabile ? [['p4', V.gira ? 'Schermo dritto' : 'Gira lo schermo', giraSchermo]] : document.fullscreenEnabled ? [['p4', 'Schermo intero', toggleFull]] : []), ['p5', 'Torna al titolo', () => go(() => new Titolo())]];
   velo(c, .62); const u = V_.length > 6 ? 69 : 76, h = 148 + V_.length * u, x = V.W / 2 - 200, y = 360 - h / 2; pannello(c, x, y, 400, h);
   sign(c, 'Pausa', V.W / 2, y + 88, 44, { al: 'center', col: C.corallo, sh: rgba(C.inch, .25), shd: 6 });
   V_.forEach(([id, s, fn], i) => { if (bottone(c, id, x + 50, y + 124 + i * u, 300, u - 13, s)) fn(); });
@@ -2389,15 +2397,26 @@ function pausaMenu(c, S, rifai) {
    09 · suono: corde pizzicate, banda di paese, rumori.
    Tutto sintetizzato al volo, nessun file audio.
    ============================================================ */
-const Au = { x: null, brano: null, nome: null, i: 0, s0: 0, giro: 0, buf: new Map(), basso: 1 };
+const Au = { x: null, brano: null, nome: null, i: 0, s0: 0, giro: 0, buf: new Map(), basso: 1, zitto: true, vani: 0, giu: 0 };
 const perf = () => performance.now() / 1000;
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 
-function wakeAudio() {
-  Mie.sveglia(); if (Au.x) { if (Au.x.state !== 'running' && !document.hidden) Au.x.resume().catch(() => { }); return; }
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  try { impianto(new AC({ latencyHint: 'interactive' })); setInterval(orchestra, 60); if (Au.nome) attacca(Au.nome); } catch (_) { Au.x = null; }
+/* I browser tengono zitta una pagina finché chi gioca non la tocca o non preme un tasto, e a volte la fanno tacere di nuovo (una telefonata,
+   un'altra app). L'impianto si monta già all'apertura: dove è permesso la musica parte da sola, altrove aspetta il primo gesto */
+const inMoto = () => !!Au.x && Au.x.state === 'running';
+function creaAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (Au.x || !AC) return;
+  try { impianto(new AC({ latencyHint: 'interactive' })); Au.giu = perf(); setInterval(orchestra, 60); if (Au.nome) attacca(Au.nome); } catch (_) { Au.x = null; }
 }
+function wakeAudio() { Mie.sveglia(); creaAudio(); if (Au.x && !inMoto() && !document.hidden) Au.x.resume().catch(() => { }); }
+/* ogni gesto comincia da qui. Se trova l'audio fermo se lo segna: il tocco che lo sveglia, quando cade proprio sul tasto dell'audio, lo accende e
+   non lo spegne. Per questo i tasti dell'audio (titolo, pausa, M) chiamano tastoAudio e non setMute */
+function alGesto() { Au.zitto = !inMoto(); Au.vani = Au.zitto ? Au.vani + 1 : 0; wakeAudio(); }
+const tastoAudio = () => setMute(!Au.zitto && !Save.d.mute);
+/* spento per chi ascolta: perché lo si è scelto, o perché il browser lo tiene fermo da quasi un secondo (prima potrebbe essere sul punto di partire) */
+const audioSpento = () => Save.d.mute || !inMoto() && perf() - Au.giu > .9;
+/* si vorrebbe suonare, ma serve un gesto. Dopo due gesti andati a vuoto non si chiede più */
+const aspettaTocco = () => !!Au.x && !Save.d.mute && Au.vani < 2 && audioSpento();
 function impianto(x) {
     Au.x = x; const g = v => { const n = x.createGain(); n.gain.value = v; return n; };
     const lim = x.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 10; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .18;
@@ -2515,7 +2534,7 @@ function attacca(n) {
   Au.brano = _brani[n] || (_brani[n] = BRANI[n]()); Au.g = x.createGain(); Au.g.gain.value = Au.brano.g || 1; Au.g.connect(Au.mus); Au.i = 0; Au.s0 = t + .3;
 }
 function orchestra() {
-  const x = Au.x; if (!x || !Au.brano || x.state !== 'running') return; const B = Au.brano, lim = x.currentTime + .28, giu = Game.sc && Game.sc.pausa ? .3 : 1;
+  const x = Au.x; if (!inMoto()) return; Au.giu = perf(); if (!Au.brano) return; const B = Au.brano, lim = x.currentTime + .28, giu = Game.sc && Game.sc.pausa ? .3 : 1;
   if (giu !== Au.basso) { Au.basso = giu; Au.mus.gain.setTargetAtTime(.62 * giu * volMus(), x.currentTime, .1); }
   if (Au.s0 + B.ev[Au.i].t < x.currentTime - 1) { Au.s0 = x.currentTime + .1 - B.ev[Au.i].t; }      /* dopo una sospensione riparte da dove era */
   for (let k = 0; k < 80; k++) { const e = B.ev[Au.i], t = Au.s0 + e.t; if (t > lim) break; STR[e.i](e.m, max(t, x.currentTime), e.d, e.v, Au.g); if (++Au.i >= B.ev.length) { Au.i = 0; Au.s0 += B.L; } }
@@ -2547,7 +2566,7 @@ const _S = {
 };
 const _ult = {};
 const Sfx = new Proxy({}, { get: (_, k) => (...a) => { const x = Au.x; if (!x || x.state !== 'running' || !_S[k] || Save.d.mute) return; const t = x.currentTime; if (t - (_ult[k] || 0) < (k === 'voce' ? .03 : .018)) return; _ult[k] = t; try { _S[k](t, Au.fx, ...a); } catch (_) { } } });
-document.addEventListener('visibilitychange', () => { if (!Au.x) return; if (document.hidden) Au.x.suspend().catch(() => { }); else Au.x.resume().catch(() => { }); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Au.x) Au.x.suspend().catch(() => { }); return; } Au.giu = perf(); if (Au.x) Au.x.resume().catch(() => { }); else creaAudio(); });
 
 /* >>> 10-livello.js */
 /* ============================================================
@@ -4874,13 +4893,16 @@ class Titolo extends Fermata {
   vai(v) { this.vista = v; this.vt = 0; UI.foc = null; UI.lock = .42; }
   update(dt) {
     this.t += dt; this.vt += dt; this.fx.update(dt); const q = this.cmd; this.ct += dt; if (In.hit.back) { In.hit.back = false; if (this.vista !== 'menu') { Sfx.tick(); this.vai(this.vista === 'tappe' ? 'sere' : 'menu'); } }
-    if (q.k === 'di') { this.cn = min(q.s.length, this.cn + dt * 38); if (this.cn >= q.s.length && this.ct > q.s.length / 38 + 1.7) this.passo(); } else if (q.k === 'as') { if (this.ct > q.d) this.passo(); } else if (q.k === 'fn' && q.fn(dt, this)) this.passo();
+    if (q.k === 'di') { this.cn = min(q.s.length, this.cn + dt * 38); if (q.finche ? !q.finche() || this.ct > 8 : this.cn >= q.s.length && this.ct > q.s.length / 38 + 1.7) this.passo(); } else if (q.k === 'as') { if (this.ct > q.d) this.passo(); } else if (q.k === 'fn' && q.fn(dt, this)) this.passo();
     if (this.tramX > V.W + 40 || this.tramX < -2000) { this.pross = (this.pross ?? 5) - dt; if (this.pross <= 0) { this.pross = 15; this.tramX = -1080; if (Au.x) Sfx.tram(); } } else { this.tramV = 210; this.tramX += 210 * dt; }
   }
   /* ogni tanto si salta da un ricordo all'altro: cambiano il portale e i vestiti */
   *salto() { const n = (this.ver + 1) % QUADRI.length; this.prima = [this.dS, this.dM]; this.da = this.ver; this.ver = n; this.dS = dress(Save.d.looks.saso, ORE.notte.luce, KIT_R[n]); this.dM = dress(Save.d.looks.micky, ORE.notte.luce, KIT_R[n]); this.vq = 0; if (Au.x) Sfx.fruscio(.6); yield fai(dt => (this.vq = min(1, this.vq + dt / 1.35)) >= 1); this.prima = null; }
   *battute(B) { for (const [chi, s, ex] of B) { yield di(chi, s, ex); this.exS = this.exM = 'ok'; } }
-  *copione() { let i = floor(random() * PROVE.length); for (; ;) { yield aspetta(2); yield* this.salto(); if (Save.d.looks.saso.kit === 'auto' && Save.d.looks.micky.kit === 'auto') { yield aspetta(.3); yield* this.battute(COMMENTI[this.ver]); yield aspetta(2.4); } yield* this.battute(PROVE[i++ % PROVE.length]); } }
+  /* se il browser aspetta un tocco per accendere l'audio lo dice uno dei due. La battuta resta fino al tocco, otto secondi al massimo: poi lo
+     spettacolo continua, e al giro dopo ci riprova l'altro */
+  *invito() { const T = DITO || In.touch, B = [di('s', (T ? 'Tocca lo schermo' : 'Fai clic dove vuoi') + ', che parte l\'audio.', 'happy'), di('m', 'Il browser è timido: aspetta un ' + (T ? 'tocco' : 'clic') + ' per suonare.', 'smug')]; yield { ...B[this.inv = ((this.inv ?? 1) + 1) % 2], finche: aspettaTocco }; this.exS = this.exM = 'ok'; }
+  *copione() { let i = floor(random() * PROVE.length); for (; ;) { yield aspetta(1.1); if (aspettaTocco()) yield* this.invito(); yield aspetta(.9); yield* this.salto(); if (Save.d.looks.saso.kit === 'auto' && Save.d.looks.micky.kit === 'auto') { yield aspetta(.3); yield* this.battute(COMMENTI[this.ver]); yield aspetta(2.4); } yield* this.battute(PROVE[i++ % PROVE.length]); } }
   attori(c, dt) {
     const N = [this.dS, this.dM], v = this.vq; if (!this.prima || v >= 1) return super.attori(c, dt); const t = this.t, y = lerp(702, 366, E.io(v)), X = [this.mz + this.xs, this.mz + this.xm], rx = 104, ry = 23, a = (1 - ramp(.86, 1, v)) * ramp(0, .1, v);
     const taglio = fondo => { c.beginPath(); c.moveTo(-10, y); for (const x of X) { c.lineTo(x - rx, y); c.ellipse(x, y, rx, ry, 0, PI, 0, true); } c.lineTo(V.W + 10, y); c.lineTo(V.W + 10, fondo); c.lineTo(-10, fondo); c.closePath(); c.clip(); };
@@ -4900,7 +4922,7 @@ class Titolo extends Fermata {
   draw(c, dt) {
     const W = V.W, t = this.t, q = this.cmd; this.scena(c, dt); this.fx.draw(c);
     if (this.vista === 'menu') { if (q && q.k === 'di') this.parla(c, q); this.menu(c); } else { velo(c, .5 * min(1, this.vt * 5)); this[this.vista](c, dt); }
-    if (this.vista === 'persone' || this.vista === 'guida') return; if (tondo(c, 'audio', W - 44, 44, 25, Save.d.mute ? 'muto' : 'suono', { m: 6 })) setMute(!Save.d.mute); const due = V.gira || document.fullscreenEnabled; if (due && tondo(c, 'schermo', W - 106, 44, 25, V.gira ? 'gira' : 'schermo', { m: 6 })) V.gira ? giraSchermo() : toggleFull(); if (this.vista === 'menu' && bottone(c, 'musica', W - (due ? 316 : 254), 18, 168, 52, 'Musica', { size: 15, solo: 1, fn: (q, a, d, hot) => notina(q, 24, d / 2 + 1, .8, hot ? '#fffaf0' : C.corallo) })) apriMusica(); if (this.vista === 'menu' && bottone(c, 'salva', W - (due ? 316 : 254), 80, due ? 298 : 236, 52, 'Salva e carica', { size: 15, solo: 1, fn: (q, a, d, hot) => dischetto(q, 27, d / 2, hot ? '#fffaf0' : C.corallo) })) apriSalva(); if (this.vista === 'menu' && bottone(c, 'sfida', W - (due ? 316 : 254), 142, due ? 298 : 236, 52, 'Sfida a due', { size: 15, solo: 1, fn: (q, a, d, hot) => { for (const [k, X, D] of [['s', 9, this.dS], ['m', a - 45, this.dM]]) q.drawImage(testa(k, D), X, d / 2 - 19, 36, 36); } })) cominciaSfida(); if (this.vista === 'menu') { const w = due ? 298 : 236, x = W - (due ? 316 : 254), n = nuove(); if (bottone(c, 'album', x, 204, w, 52, 'Cartoline', { size: 15, solo: 1, fn: (q, a, d) => { q.save(); q.translate(33, d / 2); q.rotate(-.1); q.scale(.92, .92); cartolina(q, 1.5); q.restore(); txt(q, quante() + ' su 14', a - 18, d / 2 + 6, 17, { al: 'right', it: true, col: '#8a5a7a' }); } })) go(() => new Album()); if (n) { ell(c, x + w - 4, 208, 14, 14, INK); ell(c, x + w - 4, 208, 12, 12, C.corallo); sign(c, '' + n, x + w - 4, 213.5, 11, { al: 'center', col: '#fffaf0', wt: .2 }); } }
+    if (this.vista === 'persone' || this.vista === 'guida') return; const at = aspettaTocco(); if (at) glow(c, W - 44, 44, 62, '#ffc24a', .62 + .3 * sin(t * 4.5)); if (tondo(c, 'audio', W - 44, 44, at ? 25 + 1.8 * sin(t * 4.5) : 25, audioSpento() ? 'muto' : 'suono', { m: 6 })) tastoAudio(); const due = V.gira || document.fullscreenEnabled; if (due && tondo(c, 'schermo', W - 106, 44, 25, V.gira ? 'gira' : 'schermo', { m: 6 })) V.gira ? giraSchermo() : toggleFull(); if (this.vista === 'menu' && bottone(c, 'musica', W - (due ? 316 : 254), 18, 168, 52, 'Musica', { size: 15, solo: 1, fn: (q, a, d, hot) => notina(q, 24, d / 2 + 1, .8, hot ? '#fffaf0' : C.corallo) })) apriMusica(); if (this.vista === 'menu' && bottone(c, 'salva', W - (due ? 316 : 254), 80, due ? 298 : 236, 52, 'Salva e carica', { size: 15, solo: 1, fn: (q, a, d, hot) => dischetto(q, 27, d / 2, hot ? '#fffaf0' : C.corallo) })) apriSalva(); if (this.vista === 'menu' && bottone(c, 'sfida', W - (due ? 316 : 254), 142, due ? 298 : 236, 52, 'Sfida a due', { size: 15, solo: 1, fn: (q, a, d, hot) => { for (const [k, X, D] of [['s', 9, this.dS], ['m', a - 45, this.dM]]) q.drawImage(testa(k, D), X, d / 2 - 19, 36, 36); } })) cominciaSfida(); if (this.vista === 'menu') { const w = due ? 298 : 236, x = W - (due ? 316 : 254), n = nuove(); if (bottone(c, 'album', x, 204, w, 52, 'Cartoline', { size: 15, solo: 1, fn: (q, a, d) => { q.save(); q.translate(33, d / 2); q.rotate(-.1); q.scale(.92, .92); cartolina(q, 1.5); q.restore(); txt(q, quante() + ' su 14', a - 18, d / 2 + 6, 17, { al: 'right', it: true, col: '#8a5a7a' }); } })) go(() => new Album()); if (n) { ell(c, x + w - 4, 208, 14, 14, INK); ell(c, x + w - 4, 208, 12, 12, C.corallo); sign(c, '' + n, x + w - 4, 213.5, 11, { al: 'center', col: '#fffaf0', wt: .2 }); } }
   }
   menu(c) {
     const W = V.W, t = this.t, y2 = this.titolone(c);
@@ -8381,7 +8403,7 @@ function avvia(d) {
   if (partito) return; partito = true;
   if (d && d.salvato && typeof d.salvato === 'object') Object.assign(Save.d, adegua(d.salvato));
   if (!Save.d.looks || !Save.d.looks.saso || !Save.d.looks.saso.chi) Save.d.looks = { saso: { ...LOOKS.saso }, micky: { ...LOOKS.micky } };
-  fit(); setScene(new Titolo()); requestAnimationFrame(frame); sessioneAudio(Save.d.mus); if (Save.d.mus === 'mie') Mie.carica();
+  fit(); setScene(new Titolo()); requestAnimationFrame(frame); sessioneAudio(Save.d.mus); if (Save.d.mus === 'mie') Mie.carica(); setTimeout(() => { if (!document.hidden) creaAudio(); }, 60);
 }
 /* se la pagina online viene aggiornata mentre qualcuno gioca, si riparte dal punto salvato */
 const caldo = window.claude && window.claude.hot;

@@ -6,6 +6,8 @@ Un videogioco romantico e comico in italiano, da giocare nel browser: da soli o 
 
 Dopo la prima visita si apre anche senza internet. Sul telefono conviene l'icona nella schermata Home: su iPhone con Condividi in Safari, su Android dal menu di Chrome.
 
+L'audio parte al primo tocco o al primo tasto: di solito i browser non lasciano suonare una pagina appena aperta.
+
 ## Che cosa c'è
 
 | Dove | Che cosa |
