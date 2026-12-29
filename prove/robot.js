@@ -12,7 +12,9 @@
    fanno solo tre appuntamenti dell'agenda. Con sfida: 1 gioca la sfida a due (sfida: 2 chiede anche la rivincita), e con
    bravi: { s: .9, m: .4 } i due giocatori hanno bravure diverse. Con album: 1 sfoglia le cartoline già arrivate, con
    album: 14 prima se le regala tutte. Nel risultato, «log» elenca scene attraversate, errori e testi rotti.
-   Nei livelli cammina davvero per qualche secondo usando i superpoteri, poi viene portato vicino al traguardo. */
+   Nei livelli cammina davvero per qualche secondo usando i superpoteri, poi viene portato davanti ad Alfio, se c'è, ci si batte e arriva
+   al traguardo. Al Company la sfida la gioca tutta.
+   Con da_: [x, y] parte da lì: serve per provare un tratto speciale. Dopo quattro sconfitte usa «Salta »», e con salta: 1 lo usa subito, due volte. */
 window.robot = function (chi, bravo, opz = {}) {
   const T = TRE, P = s => T.prova(s), In = T.In, G = T.Game, log = [], testi = new Set(), poteri = new Set(); let prev = '', fr = 0, giri = 0; const t0 = performance.now(), D = opz.dt || 1 / 30;
   const clic = id => { const b = T.UI.list.find(b => b.id === id); if (!b) return 0; In.px = b.x + b.w / 2; In.py = b.y + b.h / 2; In.click = true; In.moved = true; return 1; }, tasto = c => In.q.push({ c, t: G.last + D });
@@ -31,11 +33,18 @@ window.robot = function (chi, bravo, opz = {}) {
       else if (n === 'Sfida' && S.pan) { vedi = 1; if (S.panT > 1.6) { if (fr % 5) { } else if (opz.sfida > 1 && !rivinte) { rivinte = 1; esiti.push(JSON.stringify(T.Gara.esiti)); clic('rivincita'); } else { if (esiti.length <= rivinte) esiti.push(JSON.stringify(T.Gara.esiti)); clic('altitolo'); } } }
       else if (n === 'Scelta') { vedi = 1; if (S.t > 1.2 && !S.scelto) clic('io-' + chi); }
       else if (n === 'Cartello') { if (fr % 5 === 0) In.hit.ok = true; }
-      else if (n === 'Livello') {
+      else if (n === 'Livello' || n === 'Company') {
+        if (n === 'Company') S.messo = 1;
+        if (S.modo === 'ko') { if (S.mt > 1.2) { In.hit.ok = true; S.kk = (S.kk || 0) + 1; } }
+        if (S.boss && S.boss.vinto && !S.bv_) { S.bv_ = 1; log.push('Alfio sconfitto@' + (fr * D).toFixed(0) + (S.kk ? ' dopo ' + S.kk + ' sconfitte' : '')); }      /* anche se il traguardo è già scattato */
         if (S.modo === 'gioca') {
-          In.held.right = true;
-          if (S.t < (opz.cammina ?? 9)) { if (fr % 24 < 9) { In.held.jump = true; if (fr % 24 === 0) In.hit.jump = true; } if (!S.pot && !S.spl && S.p.stun <= 0) { S.en = 1; In.hit.power = true; } if (S.pot) poteri.add(S.pot.id); if (S.p.cuori !== undefined && S.p.cuori < 2) S.p.cuori = 3; }
-          else if (!S.messo && !S.pot && !S.spl) { S.messo = 1; const m = S.D.meta; S.rose.forEach((r, i) => { if (!r.ok && i / S.rose.length < bravo) { r.ok = true; S.presi++; } }); S.spN = Math.round(3 * bravo); S.colpi = Math.round((1 - bravo) * 9); const x = m.x - 420; let best = null; for (const s of S.sol) if (Math.abs(s.y - m.y) < 40 && s.x < m.x - 300 && s.x + s.w > m.x - 420 && (!best || s.w > best.w)) best = s; S.p.x = best ? Math.max(best.x + 30, m.x - 480) : x; S.p.y = best ? best.y : m.y; S.p.vy = 0; S.meta0 = 1; }
+          In.held.right = true; const B = S.boss, g = S.pilota && S.pilota();
+          if (opz.da_ && !S.da_) { S.da_ = 1; S.p.x = opz.da_[0]; S.p.y = opz.da_[1]; S.camera(1); }
+          if (S.tut) { vedi = 1; if (S.tut.t > .6 && fr % 4 === 0) clic('via'); } else if ((opz.salta || S.kk > 3) && S.t > 2) { vedi = 1; if (fr % 9 === 0) { In.px = T.V.W - 86; In.py = 103; In.click = In.moved = true; log.push('salta' + (B && B.st !== 'attesa' ? ' Alfio' : '')); } }
+          if (B && B.chiuso || g) { const st = B ? B.st + B.m + B.i : ''; if (st !== S.st_) { S.st_ = st; S.sba_ = Math.random() > bravo; } if (B && B.st === 'parla' && fr % 12 === 0) In.hit.ok = true; In.held = { right: g.vai > 0, left: g.vai < 0, jump: !!g.su && (S.p.vy < 0 || !!S.tratto) }; if (g.salta && S.p.g && (!S.sba_ || B && B.st === 'sfinito')) { In.hit.jump = true; In.held.jump = true; } }
+          else if (S.messo && !S.tut) { if (fr % 40 === 0) In.hit.jump = true; }
+          else if (S.t < (opz.cammina ?? 9)) { if (fr % 24 < 9) { In.held.jump = true; if (fr % 24 === 0) In.hit.jump = true; } if (!S.pot && !S.spl && S.p.stun <= 0) { S.en = 1; In.hit.power = true; } if (S.pot) poteri.add(S.pot.id); if (S.p.cuori !== undefined && S.p.cuori < 2) S.p.cuori = 3; }
+          else if (!S.messo && !S.pot && !S.spl) { S.messo = 1; const m = S.D.meta; S.rose.forEach((r, i) => { if (!r.ok && i / S.rose.length < bravo) { r.ok = true; S.presi++; } }); S.spN = Math.round(3 * bravo); S.colpi = Math.round((1 - bravo) * 9); if (B && !B.vinto) { S.daAlfio(); S.meta0 = 1; continue; } const x = m.x - 420; let best = null; for (const s of S.sol) if (Math.abs(s.y - m.y) < 40 && s.x < m.x - 300 && s.x + s.w > m.x - 420 && (!best || s.w > best.w)) best = s; S.p.x = best ? Math.max(best.x + 30, m.x - 480) : x; S.p.y = best ? best.y : m.y; S.p.vy = 0; S.meta0 = 1; }
         }
         if (S.fine) { if (S.meta0) { S.meta0 = 0; log.push('traguardo a ' + Math.round(S.D.meta.x - S.p.x) + ' dal bordo'); } vedi = 1; if (S.rt > .9 && fr % 4 === 0) clic('avanti'); }
       } else {
