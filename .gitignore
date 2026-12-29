@@ -1,0 +1,7 @@
+# cartelle di lavoro: si rifanno con strumenti/progetto.mjs
+sorgenti/
+pronto/
+.netlify/
+node_modules/
+.DS_Store
+Thumbs.db

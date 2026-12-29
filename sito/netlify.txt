@@ -1,0 +1,4 @@
+# sito già pronto: niente da costruire, si serve questa cartella così com'è
+[build]
+  publish = "."
+  command = ""
