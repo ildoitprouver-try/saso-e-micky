@@ -3,7 +3,8 @@
 
      node strumenti/progetto.mjs smonta                     da index.html ricava sorgenti/: pagina vuota, guida e moduli
      node strumenti/progetto.mjs monta                      da sorgenti/ rifà index.html e controlla che lo script stia in piedi
-     node strumenti/progetto.mjs sito https://indirizzo     da index.html prepara pronto/, la copia per un sito normale
+     node strumenti/progetto.mjs sito https://indirizzo     da index.html prepara pronto/, la copia per un sito normale;
+                                                            dentro c'è anche saso-e-micky.html, il gioco in un file solo
 
    «smonta» e poi «monta» ridanno la pagina identica, byte per byte. Comanda sempre index.html, la pagina online:
    sorgenti/ e pronto/ sono cartelle di lavoro e non si mettono accanto a lei. Il sito normale riceve solo pronto/. */
@@ -46,6 +47,9 @@ export function sito(html, testa, indirizzo) {
   return t.replace(riga, () => testa.replace(/\r/g, '').replace(/\n+$/, '').replaceAll('{SITO}', indirizzo.replace(/\/+$/, '')));
 }
 
+/* il gioco in un file solo, da scaricare e tenere con sé: niente guida, l'icona è dentro la pagina e non c'è niente da andare a prendere */
+export const solo = (html, icona) => sito(html, '<meta name="theme-color" content="#150d2b">\n<link rel="icon" type="image/png" href="data:image/png;base64,' + icona + '">', '');
+
 /* lo script della pagina, da solo: serve a controllare che si legga (un nome dichiarato due volte lo ferma) */
 export const script = html => html.slice(html.lastIndexOf('<script>\n') + 9, html.lastIndexOf('\n</script>'));
 
@@ -67,6 +71,7 @@ if (/progetto\.mjs$/.test(argomenti[1] || '')) {
     scrivi('index.html', html); console.log('index.html: ' + Object.keys(moduli).length + ' moduli, ' + Math.round(Buffer.byteLength(html) / 1024) + ' KB');
   } else if (cosa === 'sito' && /^https:\/\/[a-z0-9.-]+\/?$/i.test(indirizzo || '')) {
     scrivi('pronto/index.html', sito(leggi('index.html'), leggi('sito/testa.html'), indirizzo));
+    scrivi('pronto/saso-e-micky.html', solo(leggi('index.html'), fs.readFileSync(dove('sito/icona-180.png')).toString('base64')));
     // due file per Netlify hanno un nome speciale, e accanto alla pagina online ne portano uno qualunque
     const speciali = { 'headers.txt': '_headers', 'netlify.txt': 'netlify.toml' };
     for (const n of fs.readdirSync(dove('sito'))) if (n !== 'testa.html') fs.copyFileSync(dove('sito/' + n), dove('pronto/' + (speciali[n] || n)));

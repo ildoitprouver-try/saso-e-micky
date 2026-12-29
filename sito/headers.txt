@@ -7,3 +7,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
+/fuori-rete.js
+  Cache-Control: public, max-age=0, must-revalidate
+/sito.webmanifest
+  Content-Type: application/manifest+json
+/saso-e-micky.html
+  Content-Disposition: attachment; filename="saso-e-micky.html"

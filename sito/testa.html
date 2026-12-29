@@ -17,3 +17,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Saso &amp; Micky">
+<script>
+/* alla prima visita il sito mette da parte il gioco (fuori-rete.js): da lì in poi si apre anche senza internet, e il gioco lo dice */
+if ('serviceWorker' in navigator) addEventListener('load', async () => {
+  const S = navigator.serviceWorker, prima = !S.controller;
+  try { await S.register('fuori-rete.js'); await S.ready; } catch (_) { return; }
+  if (prima) dispatchEvent(new Event('fuori-rete'));
+  /* aperto dall'icona sulla schermata Home: chiede di non buttare via la partita salvata quando manca spazio */
+  const icona = navigator.standalone || ['standalone', 'fullscreen'].some(m => matchMedia('(display-mode: ' + m + ')').matches);
+  if (icona && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+});
+/* in una scheda di iPhone o iPad il browser può buttare via i dati dei siti che non si aprono da un po'; dall'icona no. «Salva e carica» lo dice */
+if (navigator.standalone === false && navigator.maxTouchPoints) addEventListener('DOMContentLoaded', () => { const p = document.getElementById('sal-come'); if (p) p.append(' Su iPhone e iPad il posto più sicuro è l\'icona sulla schermata Home, perché il browser può cancellare le partite dei siti che non apri da un po\'. Aggiungila con Condividi, aprila una volta con internet e porta lì la partita con il codice qui sotto.'); });
+</script>

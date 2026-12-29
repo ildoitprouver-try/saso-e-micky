@@ -6,6 +6,8 @@
         robot('s', .95, { sec: 60 })                    tutta la storia, dal titolo al titolo
         robot('m', .3, { da: 5, sec: 30 })              da Berlino in poi
         robot('s', .9, { fino: n => n === 'Casa' })     si ferma quando arriva a casa di Saso
+        robot('m', .9, { ricordo: [3, 1] })             da «I ricordi», come farebbe una persona: quarto ricordo, seconda tappa
+                                                        (la tappa deve essere già aperta nella partita salvata)
    Il secondo numero è la bravura, da 0 a 1. Con incontro: 1 si parte dall'incontro del ricordo «da», con breve: 1 si
    fanno solo tre appuntamenti dell'agenda. Con sfida: 1 gioca la sfida a due (sfida: 2 chiede anche la rivincita), e con
    bravi: { s: .9, m: .4 } i due giocatori hanno bravure diverse. Con album: 1 sfoglia le cartoline già arrivate, con
@@ -24,7 +26,7 @@ window.robot = function (chi, bravo, opz = {}) {
     let vedi = fr % 14 === 0; In.held = {}; if (opz.bravi && S.turno) bravo = opz.bravi[S.turno] ?? bravura;
     if (!G.trDir) {
       if (q && q.k === 'di' && q.s !== ultima) { ultima = q.s; battute++; guarda(q.s); }
-      if (n === 'Titolo') { vedi = 1; if (S.t > 1.5) { if (opz.sfida) P('cominciaSfida()'); else if (opz.album) { if (opz.album > 13) P('CARTOLINE.forEach(q => { Save.d.album[q.k] = Save.d.album[q.k] || 1; })'); P('go(() => new Album())'); } else clic('m-nuova'); } }
+      if (n === 'Titolo') { vedi = 1; if (S.t > 1.5) { if (opz.sfida) P('cominciaSfida()'); else if (opz.ricordo && !S.next_) { const [n, f] = opz.ricordo; if (S.vista === 'menu') clic('m-sere'); else if (S.vt < .9) { } else if (S.vista === 'sere') { if (P('Save.d.chi') !== chi) clic('chi-' + chi); else clic('s' + n); } else if (S.vista === 'tappe') clic('t' + (f || 0)); if (G.next) S.next_ = 1; } else if (opz.album) { if (opz.album > 13) P('CARTOLINE.forEach(q => { Save.d.album[q.k] = Save.d.album[q.k] || 1; })'); P('go(() => new Album())'); } else clic('m-nuova'); } }
       else if (n === 'Album') { vedi = 1; if (fr % 4 === 0 && S.t > 1) { if (S.aperta < 0) { if (!S.torna) { if (!viste.length && S.n) clic('c' + T.CARTOLINE.findIndex(q => S.A[q.k])); else clic('indietro'); } } else if (S.grande) { if (!viste.includes(S.aperta + 1)) viste.push(S.aperta + 1); if (viste.length < S.n) clic('poi'); else if (!S.manda_) { S.manda_ = 1; clic('manda'); } else { const f = document.getElementById('spedisci'); if (!f.hidden) { log.push('foglio per mandarla'); P('chiudiSpedisci()'); } else if (S.gt > 1) S.chiudi(); } } } }
       else if (n === 'Sfida' && S.pan) { vedi = 1; if (S.panT > 1.6) { if (fr % 5) { } else if (opz.sfida > 1 && !rivinte) { rivinte = 1; esiti.push(JSON.stringify(T.Gara.esiti)); clic('rivincita'); } else { if (esiti.length <= rivinte) esiti.push(JSON.stringify(T.Gara.esiti)); clic('altitolo'); } } }
       else if (n === 'Scelta') { vedi = 1; if (S.t > 1.2 && !S.scelto) clic('io-' + chi); }

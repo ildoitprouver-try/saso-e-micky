@@ -64,7 +64,7 @@
   - 31-berlino.js: sesto ricordo: Berlino sotto la neve, dal Muro colorato fino ai piedi della torre della televisione (disegni originali: niente marchi, niente opere altrui)
   - 32-uscite.js: tre appuntamenti dell'agenda: la maratona al cinema, una sera all'opera (e il musical sotto la pioggia), la domenica dei calzini
   - 33-torre.js: 28 gennaio, torre della televisione: quaranta secondi di ascensore, un cannocchiale a gettoni e una domanda in due. Qui la storia finisce, e finisce sempre bene.
-  - 34-salva.js: salva e carica: il gioco si salva da solo a ogni capitolo; qui ci sono tre copie da tenere e un codice da portare altrove
+  - 34-salva.js: salva e carica: il gioco si salva da solo a ogni tappa; qui ci sono tre copie da tenere e un codice da portare altrove
   - 35-poteri-nuovi.js: tre superpoteri nuovi: «Opera e musical» e «Matematica» per Micky, «Informatica» per Saso
   - 36-sfida.js: la sfida a due: lo stesso telefono, un turno a testa. Tre prove prese dal gioco (calzini, sassi, bacchette), William fa l'arbitro e chi perde lava i piatti. La partita salvata non si tocca: qui si adopera solo quella in memoria, che «Continua» ricarica da capo
   - 37-album.js: l'album: quattordici cartoline. Non sono disegni a parte: ognuna è una fotografia della scena vera, con i vestiti scelti nel guardaroba. Si sbloccano giocando, si guardano da vicino, si salvano e si mandano in chat
@@ -83,6 +83,12 @@
   5. L'agenda: maratona Marvel, opera e musical, calzini, pesce all'Angolo Nascosto, Company e One. Ne bastano tre.
   6. Berlino. Il 28 gennaio, sulla torre della televisione, si fidanzano. C'è un solo finale, sempre questo.
 
+  COME SI APRONO I RICORDI
+  Appena si supera un livello si apre il ricordo dopo, anche se quello in corso non è finito; per casa di Saso conta la
+  visita, per l'agenda contano tre appuntamenti. Lo decide apriRicordo(), in 11-ostacoli.js. Da «I ricordi» si riparte
+  da qualunque tappa già raggiunta: i nomi delle tappe sono in TAPPE_N e le frasi dei lucchetti in SI_APRE, tutti e due
+  in 20-titolo.js. Un ricordo aperto non si richiude mai.
+
   LE SCELTE DA RISPETTARE
   - Saso e Micky sono due uomini: testi al maschile per tutti e due. Saso è rasato, con la barba scura. Micky ha i
     capelli, la barba castana appena grigia e gli occhiali. Volti e vestiti restano quelli.
@@ -100,14 +106,19 @@
   - Marchi e locali solo per nome e con disegni originali: niente loghi, personaggi o confezioni copiate.
   - Musiche tutte originali: niente canzoni, melodie o parole di altri, neanche trascritte in MIDI. Per Céline Dion
     c'è «Le mie canzoni», con i file di chi gioca (mp3, m4a, MIDI), che restano sul suo dispositivo.
-  - La sfida a due non tocca la partita salvata. Le cartoline guadagnate non si perdono mai, nemmeno caricando un
-    vecchio salvataggio: si sommano.
+  - La sfida a due non tocca la partita salvata. Cartoline, ricordi aperti, tappe e punteggi migliori non si perdono
+    mai, nemmeno caricando un vecchio salvataggio: si tiene il meglio.
   - Niente dati personali: solo i due soprannomi.
 
   I SALVATAGGI
   Stanno nel browser di chi gioca (localStorage, chiave "quattro-sere-per-un-si"). La chiave non va cambiata, e i
   salvataggi vecchi devono continuare ad aprirsi: ci pensa la funzione adegua(). Anche le chiavi e l'ordine di
   CARTOLINE (37-album.js) non vanno cambiati: nei codici l'album è una fila di quattordici cifre.
+  Save.d.sbl dice quanti ricordi sono aperti, in comune fra Saso e Micky. Save.d.tappe dice fin dove è arrivato ognuno
+  dei due (s, m) in ogni ricordo: [tappa, rose in centesimi, oggetti speciali, punti, dettaglio, figuracce]; per
+  l'agenda [1, cinema, opera, calzini, pesce, ballo]. A chi giocava prima ci pensa tappeDiPrima(), in 11-ostacoli.js.
+  Save.d.partita è il segnalibro di «Continua»: chi rientra in un ricordo di prima lo cambia solo quando supera qualcosa.
+  Se il browser non lascia conservare niente, Save.dura è falso e il gioco lo dice: resta il codice.
 
   LE PROVE
   La pagina espone window.TRE.
@@ -123,14 +134,17 @@
   - Prima di aggiornare la pagina: si gioca il capitolo toccato con Saso e con Micky, su computer e su uno schermo da
     telefono in orizzontale (844 per 390), e si controlla che la console non dia errori.
   - Accanto a questa pagina c'è prove/robot.js, che gioca da solo tutta la storia e segnala errori e testi rotti.
-    Le istruzioni sono in cima a quel file.
+    Le istruzioni sono in cima a quel file. Da un ricordo e da una tappa precisi si parte così, passando dal menu come
+    farebbe una persona:  robot('m', .9, { ricordo: [3, 1] })
 
   GLI ATTREZZI, ACCANTO A QUESTA PAGINA
   - prove/robot.js gioca da solo tutta la storia, per le prove.
   - strumenti/progetto.mjs, dove c'è Node: «node strumenti/progetto.mjs smonta» ricava da index.html la cartella
     sorgenti con un file per modulo, «monta» rifà index.html e controlla che lo script si legga, «sito» seguito
-    dall'indirizzo prepara la cartella pronto, cioè la copia per un sito normale.
-  - sito/ tiene i pezzi di quella copia: testata, icone, anteprima per le chat, impostazioni.
+    dall'indirizzo prepara la cartella pronto, cioè la copia per un sito normale, con dentro anche saso-e-micky.html,
+    il gioco in un file solo da scaricare.
+  - sito/ tiene i pezzi di quella copia: testata, icone, anteprima per le chat, impostazioni, e fuori-rete.js, che fa
+    aprire il gioco anche senza internet.
   Le cartelle sorgenti e pronto servono solo per lavorare: online resta questa pagina con i suoi attrezzi.
 
   LA PAGINA ONLINE
@@ -140,11 +154,18 @@
   window.claude non esiste: le cartoline allora le salva o le condivide il browser (uscitaSito, in 37-album.js).
   La copia sta su https://saso-e-micky.netlify.app, progetto Netlify «saso-e-micky», ed è aperta a chi ha il link. Dopo
   ogni modifica si rifà e si ricarica: «node strumenti/progetto.mjs sito https://saso-e-micky.netlify.app», poi si
-  carica la cartella pronto. Il piano gratuito aggiunge un bollino in basso a destra che non si può nascondere: fit(), in
-  01-nucleo.js, gli lascia libera la striscia in fondo.
+  carica la cartella pronto. Alla prima visita quella copia si mette da parte da sola (sito/fuori-rete.js, avviato da
+  sito/testa.html): da lì in poi si apre anche senza internet. Con internet si apre la versione più nuova;
+  se la rete tarda più di quattro secondi si apre quella messa da parte, e la nuova la volta dopo; se il sito dà errore
+  si gioca con la copia. Su Claude questo non si può fare, quindi per giocare fuori rete si usa il sito.
+  Il piano gratuito aggiunge un bollino in basso a destra che non si può nascondere: fit(), in 01-nucleo.js, gli lascia
+  libera la striscia in fondo.
 -->
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#150d2b;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#fermo{position:relative;z-index:9;box-sizing:border-box;min-height:100vh;padding:max(28px,env(safe-area-inset-top,0px)) 24px 28px;background:#150d2b;color:#fff1d6;text-align:center;font:20px/1.45 "Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+#fermo h1{color:#ff7f9f;font-size:34px;margin:8px 0 18px}
+#fermo a{color:#ffd35a;font-size:22px}
 #tutto{position:fixed;left:0;top:0;width:100%;height:100%;transform-origin:0 0}
 #gira{display:none;position:absolute;left:50%;transform:translateX(-50%);align-items:center;gap:10px;min-height:48px;padding:6px 22px 6px 16px;border:3px solid #fff1d6;border-radius:26px;background:rgba(34,26,61,.7);color:#fff1d6;font:19px/1.2 "Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 #gira svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
@@ -233,6 +254,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#150d2b;overscroll-beh
 </style>
 </head>
 <body>
+<noscript><div id="fermo"><h1>Saso &amp; Micky</h1><p>Qui il gioco non può partire, perché JavaScript è spento: succede nelle anteprime dei file.</p><p>Si gioca nel browser, a questo indirizzo:<br><a href="https://saso-e-micky.netlify.app">saso-e-micky.netlify.app</a></p><p>Con iPhone: apri quell'indirizzo con Safari, tocca Condividi e scegli «Aggiungi alla schermata Home». Dopo la prima volta il gioco parte anche senza internet.</p><p>Con Android: apri questo file con Chrome.</p></div></noscript>
 <div id="tutto">
 <canvas id="gioco" role="img" aria-label="Saso &amp; Micky a spasso nel multiverso dei ricordi: videogioco. Frecce per muoversi, spazio per saltare, X per il superpotere, Invio per confermare, Esc per la pausa."></canvas>
 <button type="button" id="gira"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="8" width="14" height="24" rx="3"/><path d="M33 12a15 15 0 0 1 1 13m0 0-5-3m5 3 3-5M7 28a15 15 0 0 1-1-13m0 0 5 3m-5-3-3 5"/></svg>Gira lo schermo</button>
@@ -243,11 +265,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#150d2b;overscroll-beh
 <div id="salva" class="foglietto" role="dialog" aria-modal="true" aria-labelledby="sal-t" hidden>
 <div class="carta">
 <h2 id="sal-t">Salva e carica</h2>
-<p>Il gioco si salva da solo a ogni capitolo, su questo dispositivo: basta scegliere «Continua». Qui puoi tenere tre copie, o portare la partita su un altro telefono o computer.</p>
+<p id="sal-come">Il gioco si salva da solo a ogni tappa, su questo dispositivo: basta scegliere «Continua», o un ricordo già aperto da «I ricordi». Qui puoi tenere tre copie, o portare la partita su un altro telefono o computer.</p>
 <p class="nota" id="sal-ora"></p>
 <ol id="sal-posti" aria-label="Copie salvate"></ol>
 <h3>Su un altro dispositivo</h3>
-<p class="nota">Copia il codice, mandalo dove vuoi continuare, incollalo lì. Riparte dall'inizio del capitolo in corso.</p>
+<p class="nota">Copia il codice, mandalo dove vuoi continuare, incollalo lì. Riparte dalla tappa a cui eri arrivato, con i ricordi già aperti.</p>
 <textarea id="sal-mio" readonly aria-label="Il codice della partita"></textarea>
 <button type="button" class="tasto" id="sal-copia">Copia il codice</button>
 <p style="margin-top:16px"><label for="sal-tuo">Hai già un codice? Incollalo qui:</label></p>
@@ -489,7 +511,10 @@ const Save = {
   key: 'quattro-sere-per-un-si',
   d: { looks: null, chi: null, best: [], bestM: [], sbl: 1, mute: false, done: 0, intro: false },
   load() { try { const j = JSON.parse(localStorage.getItem(this.key)); if (j && typeof j === 'object') Object.assign(this.d, j); } catch (_) { } },
-  put() { try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (_) { } }
+  put() { try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch (_) { } },
+  /* certi browser non lasciano conservare niente (per esempio con i dati dei siti bloccati, forse anche con certi file aperti dal telefono): il
+     gioco va avanti, ma lo dice. In una finestra privata di Chromium invece si salva finché resta aperta, e il gioco non se ne accorge */
+  dura: (() => { try { const k = 'quattro-sere-prova'; localStorage.setItem(k, k); const si = localStorage.getItem(k) === k; localStorage.removeItem(k); return si; } catch (_) { return false; } })()
 };
 Save.load(); if (Save.d.cap) V.cap = clamp(Save.d.cap, .6, 1.5); adegua(Save.d);
 /* dalle quattro sere ai sei ricordi: i salvataggi di prima trovano il loro posto nuovo */
@@ -499,7 +524,8 @@ function adegua(S) {
     S.best = punti(S.best); S.bestM = punti(S.bestM); S.sbl = S.done ? 6 : [1, 1, 2, 4, 5][S.sbl] || 1; const P = S.partita;
     if (P && typeof P === 'object') { const n = clamp(P.n || 0, 0, 4); Object.assign(P, { n: [0, 1, 3, 4, 5][n], fatto: (n === 0 || n === 2) && P.fatto ? 1 : 0, punti: punti(P.punti), rose: livelli(P.rose), spec: livelli(P.spec), agenda: {} }); } else S.partita = null; S.v = 4;
   }
-  for (const k of ['best', 'bestM']) { S[k] = L(S[k]); while (S[k].length < 6) S[k].push(0); } if (!S.album || typeof S.album !== 'object') S.album = typeof S.album === 'string' ? S.album : albumDiPrima(S); return S;
+  for (const k of ['best', 'bestM']) { S[k] = L(S[k]); while (S[k].length < 6) S[k].push(0); } if (!S.album || typeof S.album !== 'object') S.album = typeof S.album === 'string' ? S.album : albumDiPrima(S);
+  if (!S.tappe || !Array.isArray(S.tappe.s) || !Array.isArray(S.tappe.m)) S.tappe = tappeDiPrima(S); return S;
 }
 
 /* ---------- forme di base ---------- */
@@ -2671,8 +2697,11 @@ class Livello {
     for (const b of this.bonus) if (!b.ok && abs(b.x - p.x) < 36 && b.y > p.y - 110 && b.y < p.y + 20 && p.cuori < 3) { b.ok = true; p.cuori++; Sfx.cuore(); this.fx.cuori(b.x, b.y, 7); this.dire('Panzerotto bollente! Un cuore in più, un palato in meno.', 2.8); p.ex = 'love'; p.et = 1.2; }
     for (const s of this.stelle) if (!s.ok && abs(s.x - p.x) < 44 && s.y > p.y - 118 && s.y < p.y + 26) { s.ok = true; this.fx.scintille(s.x, s.y, 26, '#ffe04a', 1.1); this.fx.coriandoli(s.x, s.y, 8); this.ricarica(1); this.pulsa = 1; Sfx.speciale(); }
     for (const l of this.lamp) if (!l.on && p.x > l.x - 14 && abs(p.y - l.y) < 420) { l.on = true; l.t = this.t; this.cp = { x: l.x, y: l.y }; Sfx.lampione(); this.fx.scintille(l.x, l.y - 150, 16, '#ffd98a'); }
-    const m = this.D.meta; if (this.modo === 'gioca' && p.x > m.x - 330 && p.g && abs(p.y - m.y) < 30) { this.modo = 'arrivo'; this.mt = 0; this.msg = null; this.finePotere(); pad(false); }
+    const m = this.D.meta; if (this.modo === 'gioca' && p.x > m.x - 330 && p.g && abs(p.y - m.y) < 30) { this.modo = 'arrivo'; this.mt = 0; this.msg = null; this.finePotere(); pad(false); this.alTraguardo(); }
   }
+  /* il traguardo si segna appena raggiunto: chi chiude qui ritrova il livello superato. Con il riepilogo si riscrive, perché negli ultimi passi si
+     raccoglie ancora qualcosa; le figuracce si contano una volta sola */
+  alTraguardo() { const P = Partita, n = this.n; P.rose[n] = this.rose.length ? this.presi / this.rose.length : 1; P.spec[n] = this.spN; P.colpi += this.colpi - (this.contate || 0); this.contate = this.colpi; segna(n, 1, 0, 0, this.colpi); Save.put(); }
   arrivo(dt) {
     const p = this.p, m = this.D.meta;
     if (p.x >= m.x - 94 && abs(p.vx) < 20) {
@@ -2768,15 +2797,14 @@ class Livello {
     if (this.mt > .9) txt(c, 'Si riparte dall\'ultimo lampione acceso', W / 2, 452, 22, { al: 'center', col: '#fffaf0' }); c.globalAlpha = 1;
   }
   riepilogo(c, dt) {
-    if (!this.rt && this.n === 5) sblocca('volo'); this.rt = (this.rt || 0) + dt; const k = E.out(min(1, this.rt * 2.2)), W = V.W, D = this.D, w = 560, h = 404, x = W / 2 - w / 2, y = lerp(-440, 132, k);
-    velo(c, .42 * k); pannello(c, x, y, w, h); sign(c, suo(D, 'fatto'), W / 2, y + 86, 36, { al: 'center', col: C.corallo });
+    if (!this.segnato) { this.segnato = 1; this.alTraguardo(); if (this.n === 5) sblocca('volo'); }
+    this.rt = (this.rt || 0) + dt; const k = E.out(min(1, this.rt * 2.2)), W = V.W, D = this.D, w = 560, h = 404, x = W / 2 - w / 2, y = lerp(-440, 132, k);
+    velo(c, .42 * k); pannello(c, x, y, w, h); sign(c, suo(D, 'fatto'), W / 2, y + 86, min(36, (w - 84) / lw(suo(D, 'fatto'), 1)), { al: 'center', col: C.corallo });
     const n = floor(this.presi * min(1, max(0, this.rt - .4) * 1.4)); c.save(); c.translate(x + 92, y + 146); c.scale(1.05, 1.05); premio(c, 2); c.restore();
     txt(c, perMe('Rose per Micky', ilDono().nome), x + 134, y + 158, 25, {}); sign(c, n + '/' + this.rose.length, x + w - 54, y + 160, 24, { al: 'right', col: C.blu });
     c.save(); c.translate(x + 92, y + 206); D.icona(c, 2); c.restore(); txt(c, suo(D, 'specN'), x + 134, y + 214, 25, {}); sign(c, this.spN + '/3', x + w - 54, y + 216, 24, { al: 'right', col: C.blu });
     c.save(); c.translate(x + 92, y + 260); cuoreIcona(c, 14, true, 2); c.restore(); txt(c, 'Figuracce', x + 134, y + 270, 25, {}); sign(c, '' + this.colpi, x + w - 54, y + 272, 24, { al: 'right', col: C.blu });
-    if (this.rt > .7 && bottone(c, 'avanti', W / 2 - 150, y + 304, 300, 64, suo(D, 'avanti'))) {
-      Partita.rose[this.n] = this.rose.length ? this.presi / this.rose.length : 1; Partita.spec[this.n] = this.spN; Partita.colpi += this.colpi; const n_ = this.n; segna(n_, 1); Save.put(); go(() => INCONTRI[n_]());
-    }
+    if (this.rt > .7 && bottone(c, 'avanti', W / 2 - 150, y + 304, 300, 64, suo(D, 'avanti'))) { const n_ = this.n; go(() => INCONTRI[n_]()); }
   }
 }
 
@@ -2813,8 +2841,34 @@ const LIVELLI = [], INCONTRI = [];
 const zeri = () => [0, 0, 0, 0, 0, 0];
 const Partita = { chi: 's', rose: zeri(), spec: zeri(), colpi: 0, punti: zeri(), gusti: null, agenda: {} };
 const nuovaPartita = (chi = Save.d.chi || 's') => { Save.d.partita = null; return Object.assign(Partita, { chi, conta: 0, rose: zeri(), spec: zeri(), colpi: 0, punti: zeri(), gusti: nuoviGusti(chi), viaggio: null, agenda: {} }); };
-/* segnalibro: a che sera siamo, e se il livello è già fatto */
-const segna = (n, fatto) => { Save.d.partita = { ...JSON.parse(JSON.stringify(Partita)), n, fatto }; };
+/* segnalibro: a che ricordo siamo e a quale tappa (0 è l'inizio); pt e x sono i punti e il dettaglio che la tappa si porta dietro */
+const segna = (n, fatto, pt = 0, x = 0, guai) => { Save.d.partita = { ...JSON.parse(JSON.stringify(Partita)), n, fatto, pt, x }; if (fatto) supera(n, fatto, pt, x, guai); };
+/* un segnalibro più avanti non si perde per un'occhiata: chi rientra in un ricordo di prima lo cambia quando lì supera qualcosa */
+const piuAvanti = (n, f) => { const P = Save.d.partita; return !!P && (P.n > n || P.n === n && (P.fatto || 0) > f); };
+/* le tappe dentro ogni ricordo, oltre all'inizio: superata una parte, da lì si può ripartire quando si vuole e il ricordo dopo è aperto.
+   Per ognuno dei due si tiene il meglio: tappa, rose su cento, oggetti speciali, punti, dettaglio, figuracce. Per l'agenda: 1 e i cuori dei cinque
+   appuntamenti. Delle figuracce il meglio è il numero più basso, e chi giocava prima non lo ha */
+const TAPPE = [1, 1, 1, 2, 1, 1];
+function meglio(u, v, n) { if (!u || !v) return u || v || 0; const [A, B] = u.length > v.length ? [u, v] : [v, u]; return A.map((k, i) => i === 5 && n !== 4 ? min(k, B[i] ?? k) : max(k, B[i] || 0)); }
+function supera(n, f, pt, x, guai) { const L = Save.d.tappe[io()]; L[n] = meglio([f, round((Partita.rose[n] || 0) * 100), Partita.spec[n] || 0, pt, x, ...(guai === undefined ? [] : [guai])], L[n], n); apriRicordo(n + 1); }
+function superaAgenda() { const L = Save.d.tappe[io()]; if (incontrati()) L[4] = meglio([1, ...Object.keys(APPUNTAMENTI).map(k => Partita.agenda[k] || 0)], L[4], 4); if (contaAgenda(L[4], record())) apriRicordo(5); }
+/* Berlino si apre con tre appuntamenti, anche vissuti in partite diverse o arrivati con un codice. E da lì i loro cuori contano, anche per chi
+   ci va da «I ricordi» senza passare dalla stellina: B sono i punteggi migliori */
+function contaAgenda(v, B) { if (!v || v.slice(1).filter(k => k).length < 3) return false; B[4] = max(B[4] || 0, v.slice(1).reduce((a, b) => a + b, 0)); return true; }
+function apriRicordo(i) { if (i > 5 || (Save.d.sbl || 1) > i) return; Save.d.sbl = i + 1; Avvisi.push({ ricordo: i, t: -.5 }); }
+/* prima le tappe non si segnavano: chi ha già vissuto un ricordo riparte da tutte le sue. Si chiama presto, da «adegua»: niente nomi di altri file */
+function tappeDiPrima(S) {
+  const P = S.partita && typeof S.partita === 'object' ? S.partita : null, A = P && P.agenda || {}, T = {}; let K = ['cine', 'opera', 'calzini', 'pesce', 'ballo'].map(k => +A[k] || 0);
+  /* chi era andato a Berlino da «I ricordi» aveva un'agenda finta, tutta a due cuori: i conti non tornano con i suoi punti, e non dice che cosa ha vissuto */
+  if (P && P.n !== 4 && K.reduce((a, b) => a + b, 0) !== +(P.punti || [])[4]) K = [0, 0, 0, 0, 0];
+  for (const [chi, B] of [['s', S.best], ['m', S.bestM]]) {
+    const sua = P && (P.chi === 'm') === (chi === 'm'); T[chi] = [0, 1, 2, 3, 4, 5].map(n => {
+      const b = +B[n] || 0, r = sua && P.n + (P.fatto ? 1 : 0) > n && +(P.rose || [])[n] || 0; if (n === 4) return sua && K.some(k => k) ? [1, ...K] : 0; if (b > 0) return [n === 3 ? 2 : 1, n === 1 ? 0 : r ? round(r * 100) : 80, n === 1 ? 0 : r ? +(P.spec || [])[n] || 0 : 2, n === 1 || n === 3 ? round(b * .6) : 0, 0];
+      return sua && P.fatto && P.n === n ? [1, round((+(P.rose || [])[n] || 0) * 100), +(P.spec || [])[n] || 0, 0, 0] : 0;
+    });
+  }
+  S.sbl = max(+S.sbl || 1, P && P.fatto ? min(6, (+P.n || 0) + 2) : 1, [contaAgenda(T.s[4], S.best), contaAgenda(T.m[4], S.bestM)].includes(true) ? 6 : 1); return T;
+}
 class Appoggio { constructor(o) { Object.assign(this, { one: true, dinamico: true, dx: 0, dy: 0, k: 0, kv: 0 }, o); } passo(dt) { this.molleggio(dt); } molleggio(dt) { this.kv += (-this.k * 420 - this.kv * 12) * dt; this.k += this.kv * dt; } }
 
 class Tenda extends Appoggio {
@@ -3822,7 +3876,7 @@ class Incontro {
     yield di(a, apri || perMe('Queste sono per te.', 'Queste sono per te. Cioè: per noi. Cioè: ne parliamo.'), 'shy'); yield fai((dt, s) => { s.dono = min(1, s.ct / .7); return s.ct > .7; }); this.dono = 0; D.man = 0; R.man = portato(this.nr); this[b === 's' ? 'exS' : 'exM'] = q > .45 ? 'love' : 'happy'; this.dai(max(1, round(vale * q))); yield aspetta(.7);
     yield di(b, frasi[q > .85 ? 0 : q > .45 ? 1 : 2], q > .85 ? 'love' : q > .45 ? 'happy' : 'smug');
   }
-  finito() { const tot = min(this.tetto, max(0, this.pt)), R = record(); Partita.punti[this.n] = tot; R[this.n] = max(R[this.n] || 0, tot); Save.d.sbl = max(Save.d.sbl || 1, min(6, this.n + 2)); segna(this.n + 1, 0); Save.put(); this.esito = { t: 0, tot }; pad(false); sblocca(['deluca', 'sushi', 'terme', 'lago'][this.n]); }
+  finito() { const tot = min(this.tetto, max(0, this.pt)), R = record(); Partita.punti[this.n] = tot; R[this.n] = max(R[this.n] || 0, tot); apriRicordo(this.n + 1); segna(this.n + 1, 0); Save.put(); this.esito = { t: 0, tot }; pad(false); sblocca(['deluca', 'sushi', 'terme', 'lago'][this.n]); }
   attore(c, chi, x, y, f, k, P, o = {}) {
     const m = chi === 'm', a = m ? this.M : this.S; P.ex = P.ex || (m ? this.exM : this.exS); const q = this.cmd; if (q && q.k === 'di' && q.chi === chi && this.cn < q.s.length && this.cw <= 0) P.talk = .15 + abs(sin(this.t * 17)) * .85;
     if (o.ombra !== 0) soft(c, x, y + 1, 46 * k, 8 * k, '#1d0c36', .5); c.save(); c.translate(x, y); c.scale(f * k, k); const R = person(c, m ? this.dM : this.dS, P, { ol: 2.1, hold: a.man, n: this.nr, holdRot: a.man === 'mazzo' ? .4 : a.man && a.man.vass ? 0 : .1, dolce: a.dolce, alone: this.alone, appannati: m ? this.appannati || 0 : 0, ...o }); c.restore();
@@ -3866,7 +3920,7 @@ class Appuntamento extends Incontro {
   get q() { return clamp((this.cu - this.base) / this.tetto, 0, 1); }
   cuori() { const q = this.pt / this.tetto; return q >= .66 ? 3 : q >= .33 ? 2 : 1; }
   barra(c) { const q = this.q, W = V.W; [[0, .08], [.1, .33], [.34, .66]].forEach(([a, b], i) => cuoreGrande(c, W / 2 + (i - 1) * 62, i === 1 ? 48 : 44, i === 1 ? 26 : 23, inv(a, b, q), this.t + i, this.bat * (inv(a, b, q) < 1 ? 1 : .3), 1)); }
-  finito() { const n = this.cuori(), A = Partita.agenda; A[this.id] = max(A[this.id] || 0, n); segna(4, 0); Save.put(); this.esito = { t: 0, n }; pad(false); sblocca(this.id); }
+  finito() { const n = this.cuori(), A = Partita.agenda; A[this.id] = max(A[this.id] || 0, n); segna(4, 0); superaAgenda(); Save.put(); this.esito = { t: 0, n }; pad(false); sblocca(this.id); }
   mostraEsito(c, dt) {
     const e = this.esito, W = V.W, k = E.out(min(1, (e.t += dt) * 2)), w = 540, h = 350, x = W / 2 - w / 2, y = lerp(-420, 176, k), D = this.fineD; velo(c, .5 * k); pannello(c, x, y, w, h); sign(c, D.titolo, W / 2, y + 74, min(32, (w - 80) / lw(D.titolo, 1)), { al: 'center', col: C.corallo });
     for (let i = 0; i < 3; i++) { const z = clamp((e.t - .5 - i * .28) * 3, 0, 1), on = i < e.n; if (on && z > 0 && !e['s' + i]) { e['s' + i] = 1; Sfx.punti(i * 2); this.fx.cuori(W / 2 + (i - 1) * 92, y + 140, 3); } cuoreGrande(c, W / 2 + (i - 1) * 92, y + 140, i === 1 ? 38 : 33, on ? E.out(z) : 0, this.t + i, on ? sin(z * PI) : 0, 1); }
@@ -4204,7 +4258,7 @@ class Casa extends Incontro {
   *assaggia() {
     this.M.man = frollino; yield di('m', 'Ne assaggio uno. Per la scienza.', 'think'); Sfx.croc(); this.exM = 'worry'; yield aspetta(.8); yield di('m', 'Sa di bosco, di Natale e di sciroppo per la tosse.', 'meh'); yield di('s', 'E quindi?', 'worry'); yield di('m', '…Ne assaggio un altro.', 'love'); Sfx.croc(); this.M.man = 0; this.dai(4, 80); this.prove = 0; yield aspetta(.4);
   }
-  finito() { sblocca('casa'); const p = this.pt, w = !!this.wil, d = this.cena === 4; go(() => new SushiLand(p, { w, d, q: this.ordine() })); }
+  finito() { sblocca('casa'); const p = this.pt, w = !!this.wil, d = this.cena === 4; segna(1, 1, p, w ? 1 : 0); Save.put(); go(() => new SushiLand(p, { w, d, q: this.ordine() })); }
   *copione() {
     const T = 'Micky: «Piove e ho fame. È ancora valida quella cena? Sono qui sotto.»'; yield aspetta(.6); this.S.man = telefono; Sfx.squillo(); yield aspetta(.4); yield { k: 'di', chi: 'x', s: T, get pos() { return this.p; }, p: this.hs ? [this.hs[0] + 30, this.hs[1] - 92] : [V.W / 2, 240] };
     yield di('s', '«Certo! È tutto in ordine!» Inviato.', 'smug'); this.exS = 'shock'; yield aspetta(.5); yield di('s', 'Perché l\'ho scritto?', 'shock'); this.S.man = 0;
@@ -4306,7 +4360,7 @@ class Rimbalzello extends Incontro {
     super(3, { c: '#4a4ac0', t: .09, line: '#190d33' }, 'neve'); Object.assign(this, { tetto: 20, alone: 'rgba(205,222,255,.6)', cam: 0, sassi: Partita.spec[3], rec: 0, segni: [], festa: 0 });
   }
   /* dal lago si va alla torre, sempre sognando: i punti si portano dietro */
-  finito() { sblocca('lago'); const p = this.pt, rec = this.rec; go(() => new Terrore(p, { rec })); }
+  finito() { sblocca('lago'); const p = this.pt, rec = this.rec; segna(3, 2, p, rec); Save.put(); go(() => new Terrore(p, { rec })); }
   get torreX() { return min(V.W - 92, V.W * .65 + 330); }
   scena(c) {
     const W = V.W, t = this.t, X = this.cam, k = LIVELLI[3].cielo(), Y = 560, H = 446; c.drawImage(k, -min(X * .03, k.lw - W), -32, k.lw, k.lh); for (let i = 0; i < 22; i++) { const z = (sin(t * 1.7 + i * 2.4) + 1) / 2; if (z < .5) continue; c.globalAlpha = z - .4; ell(c, (i * 197.3) % W, 20 + (i * 71.7) % 240, 1.7, 1.7, '#f2f6ff'); } c.globalAlpha = 1;
@@ -4795,6 +4849,17 @@ const QUADRI = [
   (g, w, h) => { g.fillStyle = vgrad(g, -h / 2, h / 2, '#141a4e', [.6, '#4a3f8c'], '#d0789a'); g.fillRect(-w / 2, -h / 2, w, h); g.save(); g.translate(-w / 2, -h / 2); stelle(g, w, h * .7, 36, seeded(8), 1); g.restore(); glow(g, 0, -h * .1, w * .5, '#ff9ad0', .4); const R = seeded(6); for (let x = -w / 2; x < w / 2; x += w * .1) { const H = h * R.r(.12, .3); g.fillStyle = R.p(['#3a2f72', '#443680', '#2f2864']); g.fillRect(x, h * .4 - H, w * .1 + 1, H); vetrate(g, x + 2, h * .4 - H + 3, x + w * .1 - 2, h * .4, 2, max(2, floor(H / 9)), R, 'rgba(20,14,60,.6)', .6, .5); } torreTV(g, 0, h * .42, h * .84); g.fillStyle = '#eef2ff'; g.fillRect(-w / 2, h * .38, w, h * .16); coltre(g, -w / 2, w / 2, h * .39, seeded(4), .5); for (let i = 0; i < 40; i++) ell(g, R.r(-.5, .5) * w, R.r(-.5, .4) * h, 1.6, 1.6, 'rgba(255,255,255,.9)'); }
 ];
 const SERE_N = ['Ricordo uno', 'Ricordo due', 'Ricordo tre', 'Ricordo quattro', 'Ricordo cinque', 'Ricordo sei'], SERE_D = ['De Luca', 'Sushi Land', 'QC Terme', 'Disneyland, in sogno', 'L\'agenda', 'Berlino'], SERE_P = [25, 25, 10, 20, 15, 5];
+/* che cosa apre ogni ricordo: è quello che fa apriRicordo, detto a parole */
+const SI_APRE = ['', 'quando arrivi da De Luca', 'dopo la visita a casa di Saso', 'quando arrivi alla sauna', 'quando arrivi al castello, in sogno', 'dopo tre appuntamenti dell\'agenda'];
+/* le tappe di ogni ricordo, come si scelgono da «I ricordi»: nome e che cosa si trova. La terza voce è la versione di Micky */
+const TAPPE_N = [
+  [['La passeggiata', 'A piedi, fino in via Porpora 156.'], ['La colazione', 'Al tavolino, con le rose già raccolte.', 'Al tavolino, con le sfogliatelle già raccolte.']],
+  [['A casa di Saso', 'Da mettere in ordine. In fretta.', 'Con la spesa nella borsa e i nervi saldi.'], ['La cena', 'Al tavolo, con le bacchette.']],
+  [['Le vasche', 'Fino al tram, un tuffo alla volta.'], ['La sauna', 'Novanta gradi, dentro un vecchio tram.']],
+  [['Il parco', 'Ci si addormenta, e si comincia a sognare.'], ['Il lago', 'I sassi, i fuochi e tre anatre in giuria.'], ['La Tower of Terror', 'L\'ascensore. Quello che cade.']],
+  [['Da capo', 'Un\'agenda tutta da vivere.'], ['Come l\'avevi lasciata', '']],
+  [['Le strade', 'Nella neve, fino alla torre della televisione.'], ['La torre', 'In ascensore, con una domanda in tasca.']]
+];
 function tastoDis(c, x, y, s, w = 0) { w = w || max(38, lw(s, 13) + 24); rrect(c, x, y + 4, w, 38, 8); c.fillStyle = INK; c.fill(); rrect(c, x, y, w, 36, 8); c.fillStyle = '#fffaf0'; c.fill(); c.strokeStyle = C.blu; c.lineWidth = 2; c.stroke(); if (s === '←' || s === '→') { c.lineCap = c.lineJoin = 'round'; const d = s === '←' ? -1 : 1; ln(c, C.blu, 3.6, x + w / 2 - 9 * d, y + 18, x + w / 2 + 9 * d, y + 18); ln(c, C.blu, 3.6, x + w / 2 + 2 * d, y + 11, x + w / 2 + 9 * d, y + 18, x + w / 2 + 2 * d, y + 25); } else sign(c, s, x + w / 2, y + 24.5, 13, { al: 'center', col: C.blu, wt: .17 }); return w; }
 
 /* il dischetto: chi c'era se lo ricorda, gli altri lo chiamano «salva» */
@@ -4803,9 +4868,10 @@ class Titolo extends Fermata {
   constructor() { super(0, 'notte', 'milano'); tappa = 0; Object.assign(this, { q: .735, xs: -108, xm: 112, vista: 'menu', vt: 0, dove: { tettoia: 330, palo: -9999, lamp: 236, bici: 900 }, nr: 7, giro: 0 }); this.S.man = 'mazzo'; this.M.man = vassoio(6); this.tramX = -2400; Object.assign(this, { ver: 0, da: 0, vq: 1, prima: null }); }
   enter() { this.g = this.copione(); this.passo(); suonaMusica('titolo'); }
   blur() { }
-  vai(v) { this.vista = v; this.vt = 0; UI.foc = null; UI.lock = .15; }
+  /* finché la schermata nuova non è ferma i tocchi aspettano: un doppio tocco non deve scegliere da solo */
+  vai(v) { this.vista = v; this.vt = 0; UI.foc = null; UI.lock = .42; }
   update(dt) {
-    this.t += dt; this.vt += dt; this.fx.update(dt); const q = this.cmd; this.ct += dt; if (In.hit.back) { In.hit.back = false; if (this.vista !== 'menu') { Sfx.tick(); this.vai('menu'); } }
+    this.t += dt; this.vt += dt; this.fx.update(dt); const q = this.cmd; this.ct += dt; if (In.hit.back) { In.hit.back = false; if (this.vista !== 'menu') { Sfx.tick(); this.vai(this.vista === 'tappe' ? 'sere' : 'menu'); } }
     if (q.k === 'di') { this.cn = min(q.s.length, this.cn + dt * 38); if (this.cn >= q.s.length && this.ct > q.s.length / 38 + 1.7) this.passo(); } else if (q.k === 'as') { if (this.ct > q.d) this.passo(); } else if (q.k === 'fn' && q.fn(dt, this)) this.passo();
     if (this.tramX > V.W + 40 || this.tramX < -2000) { this.pross = (this.pross ?? 5) - dt; if (this.pross <= 0) { this.pross = 15; this.tramX = -1080; if (Au.x) Sfx.tram(); } } else { this.tramV = 210; this.tramX += 210 * dt; }
   }
@@ -4837,25 +4903,40 @@ class Titolo extends Fermata {
   menu(c) {
     const W = V.W, t = this.t, y2 = this.titolone(c);
     const P = Save.d.partita, V_ = [...(P ? [['continua', 'Continua: ' + SERE_D[clamp(P.n, 0, 5)]]] : []), ['nuova', P ? 'Nuova partita' : 'Gioca'], ['sere', 'I ricordi'], ['persone', 'Personaggi'], ['guida', 'Come si gioca']], n = V_.length, y0 = y2 + 30, h = min(66, (690 - y0 - (n - 1) * 11) / n), w = 340;
-    V_.forEach(([id, s], i) => { const e = E.out(clamp(t * 2.2 - .5 - i * .14, 0, 1)); if (bottone(c, 'm-' + id, 48 - (1 - e) * 460, y0 + i * (h + 11), w, h, s)) this.scegli(id); });
-    const TOP = [Save.d.top && Save.d.top + ' con Saso', Save.d.topM && Save.d.topM + ' con Micky'].filter(Boolean).join(', '); if (TOP) txt(c, 'Miglior cuore: ' + TOP, 48 + w + 26, y0 + (h + 11) * n - 20, 21, { it: true, col: '#ffe3b5', ol: INK }); if (V.girabile && !V.gira) txt(c, 'Gira il telefono: in orizzontale è più bello.', W / 2, 706, 24, { al: 'center', it: true, col: '#ffe3b5', ol: INK });
+    V_.forEach(([id, s], i) => { const e = E.out(clamp(t * 2.2 - .5 - i * .14, 0, 1)); if (bottone(c, 'm-' + id, 48 - (1 - e) * 460, y0 + i * (h + 11), w, h, s, id === 'sere' ? { fn: (q, a, d, hot) => txt(q, (Save.d.sbl || 1) + ' su 6', a - 22, d / 2 + 6, 18, { al: 'right', it: true, col: hot ? '#ffe9cf' : '#8a5a7a' }) } : {})) this.scegli(id); });
+    const TOP = [Save.d.top && Save.d.top + ' con Saso', Save.d.topM && Save.d.topM + ' con Micky'].filter(Boolean).join(', '); if (TOP) txt(c, 'Miglior cuore: ' + TOP, 48 + w + 26, y0 + (h + 11) * n - 20, 21, { it: true, col: '#ffe3b5', ol: INK }); const gira = V.girabile && !V.gira; if (gira) txt(c, 'Gira il telefono: in orizzontale è più bello.', W / 2, 706, 24, { al: 'center', it: true, col: '#ffe3b5', ol: INK });
+    if (!Save.dura) txt(c, 'Qui la partita non si conserva: prima di chiudere, prendi il codice da «Salva e carica».', W / 2, gira ? 676 : 708, 22, { al: 'center', it: true, col: '#ffd35a', ol: INK });
   }
   scegli(id) {
     if (id === 'nuova') go(() => new Scelta()); else if (id === 'continua') riprendi(); else this.vai(id);
   }
   /* ---------- i sei ricordi ---------- */
-  sere(c) {
+  sere(c, dt) {
     const W = V.W, g = 18, w = min(312, (W - 70 - g * 2) / 3), h = 238, x0 = W / 2 - (w * 3 + g * 2) / 2, y = 116, chi = Save.d.chi === 'm' ? 'm' : 's', B = chi === 'm' ? Save.d.bestM : Save.d.best; sign(c, 'I sei ricordi', W / 2, 78, 33, { al: 'center', col: '#fffaf0', ol: INK, olw: 14 });
-    const lt = lw('I sei ricordi', 33) / 2 + 22, lb = min(186, W / 2 - 146 - lt); for (const [k, X] of [['s', W / 2 - lt - lb], ['m', W / 2 + lt]].sort(a => a[0] === chi ? -1 : 1)) if (bottone(c, 'chi-' + k, X, 36, lb, 56, '', { fn: (q, a, d, hot) => { const on = k === chi, col = hot ? '#fffaf0' : C.blu; q.globalAlpha = on ? 1 : .55; q.drawImage(testa(k, k === 's' ? this.dS : this.dM), 14, d / 2 - 25, 48, 48); sign(q, NOMI[k], 66, d / 2 + 7, 15, { col, wt: .16 }); q.globalAlpha = 1; q.lineWidth = 2.4; q.strokeStyle = col; q.beginPath(); q.arc(a - 25, d / 2, 8.4, 0, TAU); q.stroke(); if (on) ell(q, a - 25, d / 2, 4.6, 4.6, hot ? '#fffaf0' : C.corallo); } })) { Save.d.chi = k; Save.put(); }
+    const lt = lw('I sei ricordi', 33) / 2 + 22, lb = min(186, W / 2 - 146 - lt); for (const [k, X] of [['s', W / 2 - lt - lb], ['m', W / 2 + lt]].sort(a => a[0] === chi ? -1 : 1)) if (bottone(c, 'chi-' + k, X, 36, lb, 56, '', { fn: (q, a, d, hot) => { const on = k === chi, col = hot ? '#fffaf0' : C.blu; q.globalAlpha = on ? 1 : .55; q.drawImage(testa(k, k === 's' ? this.dS : this.dM), 14, d / 2 - 25, 48, 48); sign(q, NOMI[k], 64, d / 2 + 7, min(15, (a - 64 - 42) / lw(NOMI[k], 1)), { col, wt: .16 }); q.globalAlpha = 1; q.lineWidth = 2.4; q.strokeStyle = col; q.beginPath(); q.arc(a - 25, d / 2, 8.4, 0, TAU); q.stroke(); if (on) ell(q, a - 25, d / 2, 4.6, 4.6, hot ? '#fffaf0' : C.corallo); } })) { Save.d.chi = k; Save.put(); }
     for (let i = 0; i < 6; i++) {
       const ok = i < (Save.d.sbl || 1), b = B[i] || 0, e = E.out(clamp(this.vt * 2.6 - i * .12, 0, 1)); if (bottone(c, 's' + i, x0 + (i % 3) * (w + g), y + floor(i / 3) * (h + g) + (1 - e) * 560, w, h, '', { fn: (q, a, d, hot) => {
-        const pw = a - 28, ph = 128; q.drawImage(spr('quad' + i, pw, ph, p => { p.translate(pw / 2, ph / 2); p.beginPath(); p.rect(-pw / 2, -ph / 2, pw, ph); p.clip(); QUADRI[i](p, pw, ph); if (!ok) { p.fillStyle = 'rgba(30,20,80,.72)'; p.fillRect(-pw / 2, -ph / 2, pw, ph); } }), 14, 14, pw, ph);
-        if (!ok) { q.save(); q.translate(a / 2, 14 + ph / 2); q.strokeStyle = '#fff1d6'; q.lineWidth = 7; q.beginPath(); q.arc(0, -10, 14, PI, TAU); q.stroke(); rrect(q, -22, -10, 44, 34, 6); q.fillStyle = '#fff1d6'; q.fill(); ell(q, 0, 5, 5, 5, C.blu); q.restore(); }
+        const pw = a - 28, ph = 128; q.drawImage(spr('quad' + i + (ok ? '' : '-chiuso'), pw, ph, p => { p.translate(pw / 2, ph / 2); p.beginPath(); p.rect(-pw / 2, -ph / 2, pw, ph); p.clip(); QUADRI[i](p, pw, ph); if (!ok) { p.fillStyle = 'rgba(30,20,80,.72)'; p.fillRect(-pw / 2, -ph / 2, pw, ph); } }), 14, 14, pw, ph);
+        if (ok) { const X = a - 42, Y = ph - 14; ell(q, X, Y, 23, 23, INK); ell(q, X, Y, 20, 20, hot ? '#fffaf0' : C.corallo); poly(q, [X - 6, Y - 10, X + 11, Y, X - 6, Y + 10], hot ? C.corallo : '#fffaf0'); } else { q.save(); q.translate(a / 2 + (this.no && this.no.i === i ? sin(this.no.t * 34) * 9 * max(0, 1 - this.no.t * 2.4) : 0), 14 + ph / 2); q.strokeStyle = '#fff1d6'; q.lineWidth = 7; q.beginPath(); q.arc(0, -10, 14, PI, TAU); q.stroke(); rrect(q, -22, -10, 44, 34, 6); q.fillStyle = '#fff1d6'; q.fill(); ell(q, 0, 5, 5, 5, C.blu); q.restore(); }
         txt(q, SERE_N[i], 18, ph + 38, 18, { it: true, col: hot ? '#ffe9cf' : '#8a5a7a' }); sign(q, SERE_D[i], a / 2, ph + 76, min(24, (a - 40) / lw(SERE_D[i], 1)), { al: 'center', col: hot ? '#fffaf0' : C.blu, wt: .16 });
-        if (b) { const s = b + '/' + SERE_P[i]; heart(q, a - 30 - lw(s, 14), ph + 32, 8, hot ? '#fffaf0' : C.corallo); sign(q, s, a - 18, ph + 38, 14, { al: 'right', col: hot ? '#fffaf0' : C.corallo, wt: .17 }); } else txt(q, ok ? 'Da giocare' : 'Da scoprire', a - 18, ph + 38, 17, { al: 'right', col: hot ? '#ffe9cf' : '#8a5a7a' });
-      } }) && ok) { nuovaPartita(chi); for (let j = 0; j < i; j++) { Partita.punti[j] = B[j] || 0; Partita.rose[j] = LIVELLI[j].solo ? 0 : .8; Partita.spec[j] = LIVELLI[j].solo ? 0 : 2; } if (i > 4) for (const k of Object.keys(APPUNTAMENTI)) Partita.agenda[k] = 2; go(() => apri(i)); }
+        if (b) { const s = b + '/' + SERE_P[i]; heart(q, a - 30 - lw(s, 14), ph + 32, 8, hot ? '#fffaf0' : C.corallo); sign(q, s, a - 18, ph + 38, 14, { al: 'right', col: hot ? '#fffaf0' : C.corallo, wt: .17 }); } else txt(q, ok ? 'Da giocare' : 'Da scoprire', a - 18, ph + 38, 18, { al: 'right', b: ok, col: hot ? '#ffe9cf' : ok ? C.corallo : '#8a5a7a' });
+      } })) { if (!ok) { this.no = { i, t: 0 }; Sfx.stecca(); } else if (Save.d.tappe[chi][i]) { this.qui = i; this.no = null; this.vai('tappe'); return; } else entra(i, 0, chi); }
     }
-    if (bottone(c, 'indietro', W / 2 - 120, y + h * 2 + g + 22, 240, 56, 'Indietro')) this.vai('menu');
+    /* in fondo si dice come si aprono; e chi ha già giocato altrove scopre dove sono finiti i suoi */
+    const L = w * 3 + g * 2, Y = y + h * 2 + g + 22, no = this.no, vuoto = (Save.d.sbl || 1) < 2 && !Save.d.partita; if (no && (no.t += dt || 0) > 4) this.no = null; if (bottone(c, 'indietro', x0, Y, 240, 56, 'Indietro')) this.vai('menu');
+    const R = no ? ['«' + SERE_D[no.i] + '» si apre', SI_APRE[no.i] + '.'] : ['Superi un livello e si apre il ricordo dopo.', vuoto ? 'Hai giocato altrove? «Salva e carica» porta qui i tuoi ricordi.' : 'E da qui riparti da dove vuoi, quando vuoi.']; c.font = 'italic 26px ' + FONT; const z = min(26, 26 * (L - 270) / max(...R.map(s => c.measureText(s).width)));
+    R.forEach((s, j) => txt(c, s, x0 + 266, Y + 22 + j * 31, z, { it: true, col: no ? '#ffd35a' : '#ffe3b5', ol: INK, olw: 5 }));
+  }
+  /* ---------- da dove si riparte, dentro un ricordo ---------- */
+  tappe(c) {
+    const W = V.W, i = this.qui, chi = Save.d.chi === 'm' ? 'm' : 's', T = Save.d.tappe[chi][i] || [0], N = TAPPE_N[i].slice(0, T[0] + 1), h = 88, g = 14, w = 860, pw = 268, ph = N.length * (h + g) - g, H = 96 + ph + 104, x = W / 2 - w / 2, y = lerp(-560, 360 - H / 2, E.out(min(1, this.vt * 2.6)));
+    pannello(c, x, y, w, H); sign(c, SERE_D[i], x + 44, y + 68, 32, { col: C.corallo }); txt(c, 'Da dove si riparte?', x + w - 44, y + 66, 24, { al: 'right', it: true, col: '#7a3a5a' });
+    c.drawImage(spr('quadT' + i + '-' + N.length, pw, ph, p => { p.translate(pw / 2, ph / 2); p.beginPath(); p.rect(-pw / 2, -ph / 2, pw, ph); p.clip(); QUADRI[i](p, pw, ph); }), x + 44, y + 96, pw, ph); c.strokeStyle = C.blu; c.lineWidth = 3; c.strokeRect(x + 44, y + 96, pw, ph);
+    N.forEach(([s, d, m], f) => {
+      const n = i === 4 && f ? T.slice(1).filter(k => k).length : 0, D = n ? 'Appuntamenti già vissuti: ' + NUM_T[n] + ' su cinque.' : chi === 'm' && m || d;
+      if (bottone(c, 't' + f, x + 44 + pw + 22, y + 96 + f * (h + g), w - 88 - pw - 22, h, '', { fn: (q, a, b, hot) => { ell(q, 42, b / 2, 21, 21, hot ? '#fffaf0' : C.corallo); poly(q, [36, b / 2 - 10, 53, b / 2, 36, b / 2 + 10], hot ? C.corallo : '#fffaf0'); sign(q, s, 80, b / 2 - 3, min(23, (a - 104) / lw(s, 1)), { col: hot ? '#fffaf0' : C.blu, wt: .16 }); txt(q, D, 80, b / 2 + 25, 20, { it: true, col: hot ? '#ffe9cf' : '#7a3a5a' }); } })) entra(i, f, chi);
+    });
+    if (bottone(c, 'indietro', W / 2 - 120, y + H - 82, 240, 56, 'Indietro')) this.vai('sere');
   }
   /* ---------- il guardaroba ---------- */
   persone(c) {
@@ -6276,7 +6357,7 @@ const incontrati = () => Object.keys(APPUNTAMENTI).filter(k => Partita.agenda[k]
 /* ---------- l'agenda aperta sulla scrivania ---------- */
 class Agenda {
   constructor(da) { tappa = 4; Object.assign(this, { t: 0, da, pausa: false, fx: new Fx(), dS: dress(Save.d.looks.saso, null, 'milano'), dM: dress(Save.d.looks.micky, null, 'milano') }); if (!Partita.agenda) Partita.agenda = {}; }
-  enter() { suonaMusica('incontro'); segna(4, 0); Save.put(); this.aperta = incontrati() >= 3; }
+  enter() { suonaMusica('incontro'); if (!piuAvanti(4, 0)) segna(4, 0); Save.put(); this.aperta = incontrati() >= 3; }
   update(dt) { if (In.hit.back) { this.pausa = !this.pausa; In.hit.back = false; Sfx.tick(); } if (this.pausa) return; this.t += dt; this.fx.update(dt); if (this.aperta && random() < dt * 5) { const [x, y, w, h] = this.posto(5); this.fx.add('sci', x + R2(0, w), y + R2(0, h), R2(-30, 30), R2(-60, -10), .8, { s: 2, col: '#ffd35a' }); } }
   /* sei riquadri su due pagine: tre a dicembre, tre a gennaio */
   get lib() { const w = min(1380, V.W - 56); return { x: V.W / 2 - w / 2, y: 46, w, h: 640 }; }
@@ -6308,7 +6389,7 @@ class Agenda {
     c.drawImage(spr('agf-' + k + round(F), F, h - 24, g => { g.translate(F / 2, h / 2 - 12); g.beginPath(); g.rect(-F / 2, -h / 2 + 12, F, h - 24); g.clip(); A.fig(g, F, h - 24); }), 12, 12, F, h - 24); c.strokeStyle = A.col; c.lineWidth = 3; c.strokeRect(12, 12, F, h - 24);
     /* una striscia di nastro colorato: Micky divide per colore */
     c.save(); c.translate(12 + F / 2, 8); c.rotate(-.04); c.fillStyle = rgba(A.col, .62); c.fillRect(-34, -8, 68, 17); c.restore();
-    const X = F + 30, L = w - X - 14 - (n ? 30 : 0); sign(c, A.nome, X, 44, min(24, L / lw(A.nome, 1)), { col: hot ? C.corallo : C.blu, wt: .16 }); const a = txt(c, A.nota, X, 74, 19.5, { it: true, w: L, col: '#7a3a5a', lh: 1.2 }), by = h - 30; if (n) { for (let j = 0; j < 3; j++) { heart(c, X + 12 + j * 30, by, 12.4, INK); heart(c, X + 12 + j * 30, by, 10, j < n ? '#ff4a62' : '#d9cfe0'); } if (L > 180) txt(c, 'fatto', X + 104, by + 7, 20, { it: true, col: '#2f8a5a' }); } else if (a < 80) txt(c, 'da vivere', X, by + 7, 19, { it: true, col: '#a08ab0' });
+    const X = F + 30, l = w - X - 14, L = l - (n ? 30 : 0); sign(c, A.nome, X, 44, min(24, L / lw(A.nome, 1)), { col: hot ? C.corallo : C.blu, wt: .16 }); const a = txt(c, A.nota, X, 74, l < 200 ? 17.5 : 19.5, { it: true, w: l, col: '#7a3a5a', lh: 1.2 }), by = h - 30; if (n) { for (let j = 0; j < 3; j++) { heart(c, X + 12 + j * 30, by, 12.4, INK); heart(c, X + 12 + j * 30, by, 10, j < n ? '#ff4a62' : '#d9cfe0'); } if (L > 180) txt(c, 'fatto', X + 104, by + 7, 20, { it: true, col: '#2f8a5a' }); } else if (a < 80) txt(c, 'da vivere', X, by + 7, 19, { it: true, col: '#a08ab0' });
     if (n) { c.save(); c.translate(w - 30, 28); c.rotate(-.12); ln(c, INK, 9, -10, 0, -3, 8, 12, -10); ln(c, '#58d08a', 5.4, -10, 0, -3, 8, 12, -10); c.restore(); } c.restore(); if (u.act && !this.pausa) go(A.fai);
   }
   stellina(c, t) {
@@ -6324,7 +6405,7 @@ INCONTRI[4] = () => new Agenda();
 /* ---------- la pagina della stellina: due biglietti per Berlino ---------- */
 class Partenza extends Incontro {
   constructor() { super(4, { c: '#ffb070', t: .06 }, 'milano'); Object.assign(this, { barraOn: 0, bu: 0, buT: 0, alone: 'rgba(255,240,214,.7)', rifai: () => new Partenza() }); this.S.man = this.M.man = 0; this.nr = 0; }
-  finito() { const P = Partita, n = cuoriAgenda(), R = record(); P.punti[4] = n; R[4] = max(R[4] || 0, n); Save.d.sbl = max(Save.d.sbl || 1, 6); segna(5, 0); Save.put(); go(() => new Cartello(5)); }
+  finito() { const P = Partita, n = cuoriAgenda(), R = record(); P.punti[4] = n; R[4] = max(R[4] || 0, n); apriRicordo(5); segna(5, 0); Save.put(); go(() => new Cartello(5)); }
   vive(dt) { this.buT += dt; }
   scena(c) {
     const W = V.W, t = this.t, kw = clamp(W / 1280, .78, 1.15), m = W / 2, dx = min(220, W * .2), Y = 668; c.drawImage(spr('partB', W, 720, g => { salotto(g, W, kw); g.fillStyle = vgrad(g, 0, 720, 'rgba(40,20,80,.26)', 'rgba(40,20,80,.06)'); g.fillRect(0, 0, W, 720); }), 0, 0, W, 720);
@@ -7377,24 +7458,37 @@ INCONTRI[5] = () => new Torre();
 
 /* >>> 34-salva.js */
 /* ============================================================
-   34 · salva e carica: il gioco si salva da solo a ogni capitolo;
+   34 · salva e carica: il gioco si salva da solo a ogni tappa;
    qui ci sono tre copie da tenere e un codice da portare altrove
    ============================================================ */
 /* si riprende dal segnalibro */
 function riprendi() {
-  const P = Save.d.partita; if (!P) { go(() => new Titolo()); return; } Object.assign(Partita, { chi: 's' }, JSON.parse(JSON.stringify(P))); if (!Partita.gusti) Partita.gusti = nuoviGusti(); if (!Partita.agenda) Partita.agenda = {}; const n = clamp(P.n, 0, 5); go(() => P.fatto ? INCONTRI[n]() : apri(n));
+  const P = Save.d.partita; if (!P) { go(() => new Titolo()); return; } Object.assign(Partita, { chi: 's' }, JSON.parse(JSON.stringify(P))); if (!Partita.gusti) Partita.gusti = nuoviGusti(); if (!Partita.agenda) Partita.agenda = {}; const n = clamp(P.n, 0, 5); go(() => daTappa(n, P.fatto, P.pt, P.x));
+}
+/* la scena da cui si parte: l'inizio del ricordo o una delle sue tappe */
+const daTappa = (n, f, pt = 0, x = 0) => !f || n === 4 ? apri(n) : n === 1 ? new SushiLand(pt, { w: !!x }) : n === 3 && f > 1 ? new Terrore(pt, { rec: x }) : INCONTRI[n]();
+/* da «I ricordi» si entra dove si vuole: i ricordi di prima contano con il loro meglio (punti, rose, oggetti, figuracce), la tappa con ciò che ci
+   si era portati. Dove il meglio non si conosce valgono rose all'ottanta per cento e, se non è più avanti, le figuracce del
+   segnalibro */
+function entra(n, f, chi) {
+  const V = Save.d.partita, P = V && V.chi === chi ? V : {}, B = chi === 'm' ? Save.d.bestM : Save.d.best, G = Save.d.tappe[chi], T = f && G[n] || [], K = Object.keys(APPUNTAMENTI); let ignote = 0; nuovaPartita(chi); Partita.viaggio = P.viaggio || null; if (f && P.gusti) Partita.gusti = JSON.parse(JSON.stringify(P.gusti));
+  for (let j = 0; j < n; j++) { Partita.punti[j] = B[j] || 0; if (LIVELLI[j].solo) continue; const v = G[j] || [0, 80, 2]; Partita.rose[j] = v[1] / 100; Partita.spec[j] = v[2]; Partita.colpi += v[5] ?? (ignote = 1, 0); }
+  const A = n === 4 ? T : n > 4 && G[4] || []; K.forEach((k, i) => { if (A[i + 1]) Partita.agenda[k] = A[i + 1]; });
+  if (f && !LIVELLI[n].solo) { Partita.rose[n] = (T[1] || 0) / 100; Partita.spec[n] = T[2] || 0; Partita.colpi += T[5] ?? (ignote = 1, 0); } if (ignote && P.n <= n) Partita.colpi = max(Partita.colpi, P.colpi || 0);
+  const [pt, x] = f && n !== 4 ? [T[3] || 0, T[4] || 0] : [0, 0]; Save.d.partita = V; if (!piuAvanti(n, n === 4 ? 0 : f)) segna(n, n === 4 ? 0 : f, pt, x); Save.put(); go(() => daTappa(n, f, pt, x));
 }
 /* la fotografia di una partita: ciò che racconta la storia, non le preferenze del dispositivo */
-function fotoSalva() { const S = Save.d; return JSON.parse(JSON.stringify({ v: S.v || 4, chi: S.chi, partita: S.partita, best: S.best, bestM: S.bestM, sbl: S.sbl, done: S.done, top: S.top || 0, topM: S.topM || 0, visti: S.visti || {}, looks: S.looks, album: S.album || {}, sfide: S.sfide || { s: 0, m: 0, p: 0 } })); }
+function fotoSalva() { const S = Save.d; return JSON.parse(JSON.stringify({ v: S.v || 4, chi: S.chi, partita: S.partita, best: S.best, bestM: S.bestM, sbl: S.sbl, done: S.done, top: S.top || 0, topM: S.topM || 0, visti: S.visti || {}, looks: S.looks, album: S.album || {}, sfide: S.sfide || { s: 0, m: 0, p: 0 }, tappe: S.tappe })); }
 /* un codice arriva da fuori: si tiene solo ciò che ha senso */
 function pulisci(o) {
   if (!o || typeof o !== 'object') throw new Error('vuoto'); o = adegua(JSON.parse(JSON.stringify(o))); const int = (v, a, b) => clamp(round(+v || 0), a, b), num = (a, M, k = 1) => Array.from({ length: 6 }, (_, i) => clamp(round((+(a && a[i]) || 0) * k) / k, 0, Array.isArray(M) ? M[i] : M)), L = {};
   for (const chi of ['saso', 'micky']) { L[chi] = { ...LOOKS[chi] }; for (const [, campo, val] of OPZIONI[chi]) { const v = o.looks && o.looks[chi] && o.looks[chi][campo]; if (campo && val.includes(v)) L[chi][campo] = v; } }
   const P = o.partita, q = { v: 4, chi: o.chi === 'm' ? 'm' : 's', partita: null, best: num(o.best, SERE_P), bestM: num(o.bestM, SERE_P), sbl: int(o.sbl, 1, 6), done: int(o.done, 0, 999), top: int(o.top, 0, 100), topM: int(o.topM, 0, 100), visti: {}, looks: L }; for (const k of Object.keys(EFFETTI)) if (o.visti && o.visti[k]) q.visti[k] = 1;
   q.album = {}; CARTOLINE.forEach(({ k }, i) => { const v = int(typeof o.album === 'string' ? o.album[i] : o.album[k], 0, 2); if (v) q.album[k] = v; }); q.sfide = {}; for (const k of ['s', 'm', 'p']) q.sfide[k] = int(o.sfide && o.sfide[k], 0, 9999);
+  q.tappe = {}; for (const chi of ['s', 'm']) q.tappe[chi] = TAPPE.map((f, n) => { const v = o.tappe[chi][n], M = n === 4 ? [1, 3, 3, 3, 3, 3] : [f, 100, 3, SERE_P[n], 99, 99]; return Array.isArray(v) && v[0] > 0 ? M.slice(0, n === 4 || v.length > 5 ? 6 : 5).map((m, i) => int(v[i], 0, m)) : 0; });
   if (P && typeof P === 'object') {
     const g = P.gusti, A = {}, ok = g && [g.g, g.p, g.f].every(v => Number.isInteger(v) && v >= 0 && v < 4); for (const k of Object.keys(APPUNTAMENTI)) { const n = int(P.agenda && P.agenda[k], 0, 3); if (n) A[k] = n; }
-    q.partita = { chi: P.chi === 'm' ? 'm' : 's', n: int(P.n, 0, 5), fatto: P.fatto ? 1 : 0, conta: int(P.conta, 0, 99), punti: num(P.punti, SERE_P), rose: num(P.rose, 1, 100), spec: num(P.spec, 3), colpi: int(P.colpi, 0, 999), gusti: ok ? { g: g.g, p: g.p, f: g.f, noto: [0, 1, 2].map(i => g.noto && g.noto[i] ? 1 : 0) } : null, viaggio: Object.keys(VIAGGI_IN).includes(P.viaggio) ? P.viaggio : null, agenda: A };
+    q.partita = { chi: P.chi === 'm' ? 'm' : 's', n: int(P.n, 0, 5), fatto: int(P.fatto, 0, TAPPE[int(P.n, 0, 5)]), pt: int(P.pt, 0, 25), x: int(P.x, 0, 99), conta: int(P.conta, 0, 99), punti: num(P.punti, SERE_P), rose: num(P.rose, 1, 100), spec: num(P.spec, 3), colpi: int(P.colpi, 0, 999), gusti: ok ? { g: g.g, p: g.p, f: g.f, noto: [0, 1, 2].map(i => g.noto && g.noto[i] ? 1 : 0) } : null, viaggio: Object.keys(VIAGGI_IN).includes(P.viaggio) ? P.viaggio : null, agenda: A };
   }
   return q;
 }
@@ -7402,11 +7496,16 @@ function pulisci(o) {
 const sigla = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1679616; return h.toString(36).padStart(4, '0'); };
 function codiceSalva(o = fotoSalva()) { const q = pulisci(o); for (const k of ['saso', 'micky']) for (const c of Object.keys(q.looks[k])) if (q.looks[k][c] === LOOKS[k][c]) delete q.looks[k][c]; q.album = CARTOLINE.map(({ k }) => q.album[k] || 0).join(''); const s = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(q)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return 'SASOMICKY:' + s + ':' + sigla(s); }
 function leggiCodice(t) { const m = /SASOMICKY:([\w-]+):([0-9a-z]{4})/i.exec(String(t).replace(/\s+/g, '')); if (!m || sigla(m[1]) !== m[2].toLowerCase()) throw new Error('codice'); const b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); return pulisci(JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))))); }
-/* le cartoline e le sfide di questo dispositivo non si perdono mai: si sommano a quelle in arrivo */
-function carica(o) { const q = pulisci(o), A = Save.d.album || {}, Z = Save.d.sfide || {}; for (const k of Object.keys(A)) q.album[k] = max(q.album[k] || 0, A[k]); for (const k of ['s', 'm', 'p']) q.sfide[k] = max(q.sfide[k], Z[k] || 0); Object.assign(Save.d, q); Save.put(); Sfx.speciale(); chiudiSalva(); riprendi(); }
+/* le cartoline, le sfide, i ricordi aperti, le tappe e i punteggi migliori di questo dispositivo non si perdono mai: fra quelli di qui e quelli in
+   arrivo si tiene il meglio. E se in arrivo non c'è una partita in corso, resta quella che c'era */
+function carica(o) {
+  const q = pulisci(o), S = Save.d, mia = !q.partita && S.partita, A = S.album || {}, Z = S.sfide || {}; for (const k of Object.keys(A)) q.album[k] = max(q.album[k] || 0, A[k]); for (const k of ['s', 'm', 'p']) q.sfide[k] = max(q.sfide[k], Z[k] || 0);
+  for (const k of ['sbl', 'done', 'top', 'topM']) q[k] = max(q[k], S[k] || 0); for (const [chi, k] of [['s', 'best'], ['m', 'bestM']]) { q[k] = q[k].map((v, n) => max(v, S[k][n] || 0)); q.tappe[chi] = q.tappe[chi].map((v, n) => meglio(v, S.tappe[chi][n], n)); if (contaAgenda(q.tappe[chi][4], q[k])) q.sbl = 6; }
+  if (mia) q.partita = mia; Object.assign(S, q); Save.put(); Sfx.speciale(); chiudiSalva(); if (mia) go(() => new Titolo()); else riprendi();
+}
 
 /* ---------- il foglio ---------- */
-const racconta = o => { const P = o.partita; return P ? NOMI[P.chi === 'm' ? 'm' : 's'] + ': ' + SERE_D[clamp(P.n, 0, 5)] : o.done ? 'Storia vissuta fino in fondo' : 'Appena cominciato'; };
+const racconta = o => { const P = o.partita; return P ? NOMI[P.chi === 'm' ? 'm' : 's'] + ': ' + SERE_D[clamp(P.n, 0, 5)] : o.done ? 'Storia vissuta fino in fondo' : o.sbl > 1 ? 'Ricordi aperti: ' + o.sbl + ' su 6' : 'Appena cominciato'; };
 const quando_ = q => { try { return new Date(q).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 const cuoreDi = o => o.partita ? 'cuore a ' + o.partita.punti.reduce((a, b) => a + b, 0) + ' su 100' : max(o.top || 0, o.topM || 0) ? 'miglior cuore ' + max(o.top || 0, o.topM || 0) : '';
 const posti = () => { const L = Array.isArray(Save.d.posti) ? Save.d.posti : []; return [0, 1, 2].map(i => L[i] && L[i].d ? L[i] : null); };
@@ -7414,9 +7513,11 @@ function avviso(s) { const m = byId('sal-msg'); m.textContent = s; clearTimeout(
 /* due tocchi per le cose che cancellano: niente finestre, niente sorprese */
 function dueVolte(b, s, fn) { b.addEventListener('click', () => { if (b.dataset.si) { clearTimeout(b._t); delete b.dataset.si; b.textContent = b.dataset.s; fn(); return; } b.dataset.s = b.textContent; b.dataset.si = 1; b.textContent = s; b._t = setTimeout(() => { delete b.dataset.si; b.textContent = b.dataset.s; }, 4200); }); }
 function foglioSalva() {
-  const ol = byId('sal-posti'), S = fotoSalva(), nulla = !S.partita && !S.done; ol.textContent = ''; const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; }; byId('sal-ora').textContent = nulla ? 'Adesso non c\'è ancora niente da salvare: comincia una partita.' : S.partita ? 'Adesso sei ' + NOMI[S.partita.chi === 'm' ? 'm' : 's'] + ', al ricordo «' + SERE_D[clamp(S.partita.n, 0, 5)] + '», con il ' + cuoreDi(S) + '.' : 'Storia vissuta fino in fondo' + (cuoreDi(S) ? ', ' + cuoreDi(S) : '') + '.';
+  const ol = byId('sal-posti'), S = fotoSalva(), nulla = !S.partita && !S.done && !(S.sbl > 1); if (!Save.dura) byId('sal-come').textContent = 'Questo browser non lascia conservare la partita: quando lo chiudi, si perde. Prima di uscire copia il codice qui sotto e tienilo in una nota: per continuare basta incollarlo.'; ol.textContent = ''; const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; }; byId('sal-ora').textContent = nulla ? 'Adesso non c\'è ancora niente da salvare: la partita si salva dal primo traguardo in poi.' : S.partita ? 'Qui c\'è la partita di ' + NOMI[S.partita.chi === 'm' ? 'm' : 's'] + ': ricordo «' + SERE_D[clamp(S.partita.n, 0, 5)] + '», ' + cuoreDi(S) + '.' : S.done ? 'Storia vissuta fino in fondo' + (cuoreDi(S) ? ', ' + cuoreDi(S) : '') + '.' : racconta(S) + '. La partita nuova si salva dal primo traguardo in poi.';
+  /* dove non si conserva niente i posti liberi non servono: si vede subito il codice */
   posti().forEach((p, i) => {
-    const li = el('li'), che = el('div', 'che'), a = el('button', 'tasto', 'Salva'), b = el('button', 'tasto chiaro', 'Carica'); a.type = b.type = 'button'; che.append(el('b', '', p ? racconta(p.d) : 'Posto ' + (i + 1) + ' libero'), el('span', '', p ? [quando_(p.q), cuoreDi(p.d)].filter(Boolean).join(', ') : 'Qui puoi tenere una copia.')); a.setAttribute('aria-label', 'Salva nel posto ' + (i + 1)); b.setAttribute('aria-label', 'Carica dal posto ' + (i + 1)); a.disabled = nulla; b.disabled = !p;
+    if (!p && !Save.dura) return;
+    const li = el('li'), che = el('div', 'che'), a = el('button', 'tasto', 'Salva'), b = el('button', 'tasto chiaro', 'Carica'); a.type = b.type = 'button'; che.append(el('b', '', p ? racconta(p.d) : 'Posto ' + (i + 1) + ' libero'), el('span', '', p ? [quando_(p.q), cuoreDi(p.d)].filter(Boolean).join(', ') : 'Qui puoi tenere una copia.')); a.setAttribute('aria-label', 'Salva nel posto ' + (i + 1)); b.setAttribute('aria-label', 'Carica dal posto ' + (i + 1)); a.disabled = nulla || !Save.dura; b.disabled = !p;
     const salva = () => { const L = posti(); L[i] = { q: Date.now(), d: fotoSalva() }; Save.d.posti = L; Save.put(); Sfx.cuore(); foglioSalva(); avviso('Salvato nel posto ' + (i + 1) + '.'); const n = byId('sal-posti').children[i]; if (n) n.querySelector('button').focus({ preventScroll: true }); }; if (p) dueVolte(a, 'Sostituisci?', salva); else a.addEventListener('click', salva);
     const via = () => { try { carica(posti()[i].d); } catch (_) { avviso('Questa copia non si apre più.'); } }; if (S.partita && p) dueVolte(b, 'Lasci questa?', via); else b.addEventListener('click', via); li.append(che, a, b); ol.append(li);
   });
@@ -7799,13 +7900,28 @@ const quante = () => { const A = Save.d.album || {}; return CARTOLINE.filter(q =
 function albumDiPrima(S) {
   const A = {}, n = S.done ? 6 : +S.sbl || 1, G = (S.partita && S.partita.agenda) || {}, su = (...L) => { for (const k of L) A[k] = 1; }; if (S.intro || n > 1 || S.partita) su('match'); if (n > 1) su('deluca'); if (n > 2) su('casa', 'sushi'); if (n > 3) su('terme'); if (n > 4) su('lago'); for (const k of ['cine', 'opera', 'calzini', 'pesce', 'ballo']) if (n > 5 || G[k]) su(k); if (S.done) su('volo', 'torre'); return A;
 }
-/* una cartolina nuova: si segna, si conserva e si annuncia in basso */
-const Avvisi = [];
+/* una cartolina nuova si segna, si conserva e si annuncia in basso. Lo stesso avviso dice quando si apre un ricordo (apriRicordo, in
+   11-ostacoli.js) e quando il sito normale ha messo da parte il gioco, che da lì in poi si apre anche senza internet (sito/fuori-rete.js).
+   Se ne vedono al massimo due insieme, nel primo posto dove non coprono nessun tasto: in basso al centro, affiancati, oppure uno sopra l'altro
+   in basso a destra o in alto. Negli incontri vanno subito in alto, perché in basso ci sono le risposte e le istruzioni */
+const Avvisi = [], DoveA = { m: 1 }, POSTI_A = [(i, n) => [V.W / 2 - n * 203 + 7 + i * 406, 632], i => [14, 14 + i * 86], i => [V.W - 406, 632 - i * 86], i => [V.W - 406, 14 + i * 86]];
 function sblocca(k) { const A = Save.d.album || (Save.d.album = {}); if (A[k]) return; A[k] = 1; Save.put(); Avvisi.push({ i: CARTOLINE.findIndex(q => q.k === k), t: -.5 }); }
 Game.sopra = (c, dt) => {
-  const a = Avvisi[0]; if (!a || (Game.sc && Game.sc.pausa)) return; if (a.t < 0 && a.t + dt >= 0) Sfx.scatto(); a.t += dt; if (a.t > 3.6) { Avvisi.shift(); return; } if (a.t < 0) return; const K = CARTOLINE[a.i], W = V.W, w = 392, h = 76, q = E.back(clamp(a.t * 2.6, 0, 1)) * E.out(clamp((3.6 - a.t) * 3, 0, 1)), x = W / 2 - w / 2, y = lerp(740, 632, q);
-  rrect(c, x + 2, y + 6, w, h, 16); c.fillStyle = 'rgba(16,6,36,.42)'; c.fill(); rrect(c, x, y, w, h, 16); c.fillStyle = '#fff4dd'; c.fill(); c.strokeStyle = C.blu; c.lineWidth = 3; c.stroke(); c.save(); c.translate(x + 54, y + h / 2); c.rotate(-.1 + sin(a.t * 5) * .03); c.scale(1.9, 1.9); cartolina(c, 1.6); c.restore(); txt(c, 'Cartolina nuova, nell\'album', x + 108, y + 30, 19, { it: true, col: '#7a3a5a' }); sign(c, K.t, x + 108, y + 58, min(20, 262 / lw(K.t, 1)), { col: C.corallo, wt: .17 });
+  const L = Avvisi.slice(0, 2), n = L.length, D = DoveA, sc = Game.sc; if (!n) { D.v = D.k = undefined; D.m = 1; return; } if (sc && (sc.pausa || sc.modo === 'arrivo' && !sc.fine)) return;   /* mentre i due si incontrano al traguardo si aspetta */
+  const libero = k => !UI.list.some(b => b.w < V.W * .6 && L.some((a, i) => { const [x, y] = POSTI_A[k](i, n); return max(0, min(b.x + b.w, x + 392) - max(b.x, x)) * max(0, min(b.y + b.h, y + 76) - max(b.y, y)) > b.w * b.h * .03; }));
+  if (D.sc !== sc) { D.sc = sc; D.v = undefined; } if (D.v === undefined || !libero(D.v)) { const O = sc instanceof Incontro && !(sc instanceof Titolo) ? [1, 3, 2, 0] : [0, 2, 3, 1]; D.v = O.find(libero) ?? O[0]; }
+  if (D.k === undefined) D.k = D.v; D.m = clamp(D.m + (D.k === D.v ? dt : -dt) * 12, 0, 1); if (!D.m) D.k = D.v; if (L.some(a => a.t < 0 && a.t + dt >= 0)) Sfx.scatto();
+  L.forEach((a, i) => {
+    const [X, Y] = POSTI_A[D.k](i, n), q = a.k === D.k ? min(1, dt * 12) : 1; a.x = lerp(a.x || 0, X, q); a.y = lerp(a.y || 0, Y, q); a.k = D.k; if (D.m === 1) a.t += dt;
+    if (a.t > 3.6) Avvisi.splice(Avvisi.indexOf(a), 1); else if (a.t >= 0) unAvviso(c, a, D.m);
+  });
 };
+/* un avviso solo: m va da 0 (fuori dallo schermo) a 1 (al suo posto) mentre cambia lato */
+function unAvviso(c, a, m) {
+  const R = a.ricordo, N = a.rete, K = N ? { t: 'Anche senza internet' } : R === undefined ? CARTOLINE[a.i] : { t: SERE_D[R] }, w = 392, h = 76, q = E.back(clamp(a.t * 2.6, 0, 1)) * E.out(clamp((3.6 - a.t) * 3, 0, 1)) * m, x = a.x, y = a.y + (1 - q) * (a.y < 360 ? -190 : 190);
+  rrect(c, x + 2, y + 6, w, h, 16); c.fillStyle = 'rgba(16,6,36,.42)'; c.fill(); rrect(c, x, y, w, h, 16); c.fillStyle = '#fff4dd'; c.fill(); c.strokeStyle = C.blu; c.lineWidth = 3; c.stroke(); if (N) { rrect(c, x + 15, y + 15, 78, 46, 9); c.fillStyle = C.blu; c.fill(); rrect(c, x + 23, y + 20, 62, 36, 3); c.fillStyle = '#ffe3b5'; c.fill(); heart(c, x + 54, y + 37, 12 + sin(a.t * 7) * 1.2, C.corallo); } else if (R === undefined) { c.save(); c.translate(x + 54, y + h / 2); c.rotate(-.1 + sin(a.t * 5) * .03); c.scale(1.9, 1.9); cartolina(c, 1.6); c.restore(); } else { c.drawImage(spr('quadA' + R, 78, 54, p => { p.translate(39, 27); p.beginPath(); p.rect(-39, -27, 78, 54); p.clip(); QUADRI[R](p, 78, 54); }), x + 14, y + 11, 78, 54); c.lineWidth = 2; c.strokeRect(x + 14, y + 11, 78, 54); } txt(c, N ? 'Adesso il gioco si apre' : R === undefined ? 'Cartolina nuova, nell\'album' : 'Si è aperto un ricordo', x + 108, y + 30, 19, { it: true, col: '#7a3a5a' }); sign(c, K.t, x + 108, y + 58, min(20, 262 / lw(K.t, 1)), { col: C.corallo, wt: .17 });
+}
+addEventListener('fuori-rete', () => { if (!Avvisi.some(a => a.rete)) Avvisi.push({ rete: 1, t: -.5 }); });
 _S.scatto = (t, z) => { soffia(t, .03, .2, z, { f0: 3400, q: .8, a: .001 }); osc('square', 900, 260, t, .03, .05, z, { a: .001 }); soffia(t + .09, .05, .15, z, { f0: 2100, q: .8, a: .001 }); osc('sine', 1568, 1568, t + .2, .5, .06, z, { a: .003 }); osc('sine', 2093, 2093, t + .3, .7, .06, z, { a: .003 }); };
 
 /* ---------- la macchina fotografica ---------- */

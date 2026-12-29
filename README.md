@@ -1,1 +1,35 @@
-# saso-e-micky
+# Saso & Micky a spasso nel multiverso dei ricordi
+
+Un videogioco romantico e comico in italiano, da giocare nel browser: da soli o in due, dal telefono o dal computer.
+
+**Si gioca qui:** https://saso-e-micky.netlify.app
+
+Dopo la prima visita si apre anche senza internet. Sul telefono conviene l'icona nella schermata Home: su iPhone con Condividi in Safari, su Android dal menu di Chrome.
+
+## Che cosa c'è
+
+| Dove | Che cosa |
+| --- | --- |
+| `index.html` | Tutto il gioco in una pagina sola: disegni, musica e storia, senza librerie. In cima c'è la guida per chi lo continua. |
+| `prove/robot.js` | Gioca da solo tutta la storia e segnala gli errori. |
+| `strumenti/progetto.mjs` | Smonta la pagina in moduli, la rimonta e prepara la copia per il sito. Serve Node. |
+| `sito/` | I pezzi della copia per il sito: testata, icone, anteprima per le chat, gioco senza internet. |
+
+## Come si modifica
+
+```bash
+node strumenti/progetto.mjs smonta    # da index.html ricava sorgenti/, un file per modulo
+# si cambia quello che serve dentro sorgenti/
+node strumenti/progetto.mjs monta     # rifà index.html e controlla che lo script si legga
+node strumenti/progetto.mjs sito https://saso-e-micky.netlify.app   # prepara pronto/, da caricare sul sito
+```
+
+Comanda sempre `index.html`. Le cartelle `sorgenti/` e `pronto/` si rifanno quando servono e qui non ci sono.
+
+In `pronto/` finisce anche `saso-e-micky.html`: il gioco in un file solo, da scaricare. Si apre con Chrome, su Android e sul computer. Su iPhone meglio l'icona: l'anteprima dei file di solito non fa partire il gioco.
+
+## Da ricordare
+
+- Prima di cambiare qualcosa conviene leggere la guida in cima a `index.html`: ci sono le scelte da rispettare, i salvataggi e le prove.
+- I salvataggi stanno nel browser di chi gioca, non qui. Per portarli su un altro dispositivo, o dal browser all'icona, c'è «Salva e carica», nel gioco.
+- Qui dentro niente foto e niente dati personali.
