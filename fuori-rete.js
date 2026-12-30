@@ -6,6 +6,8 @@ const SCORTA = 'saso-e-micky-1', PEZZI = ['./', 'sito.webmanifest', 'icona-180.p
 const casa = new URL('./', self.location).pathname;
 
 self.addEventListener('install', e => e.waitUntil((async () => {
+  /* quando questo programma dorme, Chrome chiede la pagina anche per conto suo: sarebbero due domande in fila e il doppio dell'attesa. Gli si dice che basta la nostra */
+  if (e.addRoutes) await e.addRoutes({ condition: { requestMode: 'navigate' }, source: 'fetch-event' }).catch(() => { });
   const c = await caches.open(SCORTA); await c.addAll(PEZZI.map(p => new Request(p, { cache: 'reload' }))); await self.skipWaiting();
 })()));
 
