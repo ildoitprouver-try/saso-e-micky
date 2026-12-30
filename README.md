@@ -19,6 +19,8 @@ L'audio parte al primo tocco o al primo tasto: di solito i browser non lasciano 
 | `strumenti/progetto.mjs` | Smonta la pagina in moduli, la rimonta e prepara la copia per il sito. Serve Node. |
 | `sito/` | I pezzi della copia per il sito: testata, icone, anteprima per le chat, gioco senza internet. |
 
+Il ramo `gh-pages` tiene la copia del gioco già pronta per GitHub Pages.
+
 ## Come si modifica
 
 ```bash
@@ -28,12 +30,24 @@ node strumenti/progetto.mjs monta     # rifà index.html e controlla che lo scri
 node strumenti/progetto.mjs sito https://saso-e-micky.netlify.app   # prepara pronto/, da caricare sul sito
 ```
 
-Comanda sempre `index.html`. Le cartelle `sorgenti/` e `pronto/` si rifanno quando servono e qui non ci sono.
+Comanda sempre `index.html`. Le cartelle `sorgenti/`, `pronto/` e `pagine/` si rifanno quando servono e qui non ci sono.
 
 In `pronto/` finisce anche `saso-e-micky.html`: il gioco in un file solo, da scaricare. Si apre con Chrome, su Android e sul computer. Su iPhone meglio l'icona: l'anteprima dei file di solito non fa partire il gioco.
+
+## La copia per GitHub Pages
+
+L'indirizzo è https://ildoitprouver-try.github.io/saso-e-micky/. Si accende una volta sola, su GitHub: **Settings**, **Pages**, **Deploy from a branch**, ramo `gh-pages`, cartella `/ (root)`, **Save**. Dopo ogni modifica si aggiorna così:
+
+```bash
+node strumenti/progetto.mjs sito https://ildoitprouver-try.github.io/saso-e-micky
+node strumenti/progetto.mjs ramo "Che cosa è cambiato"
+git push origin gh-pages
+```
+
+La prima riga prepara la cartella `pagine/`, la seconda la mette nel ramo `gh-pages`, la terza la carica. GitHub può metterci fino a dieci minuti a mostrare la versione nuova.
 
 ## Da ricordare
 
 - Prima di cambiare qualcosa conviene leggere la guida in cima a `index.html`: ci sono le scelte da rispettare, i salvataggi e le prove.
-- I salvataggi stanno nel browser di chi gioca, non qui. Per portarli su un altro dispositivo, o dal browser all'icona, c'è «Salva e carica», nel gioco.
+- I salvataggi stanno nel browser di chi gioca, non qui, e ogni indirizzo ha i suoi. Per portarli su un altro dispositivo, da un indirizzo all'altro o dal browser all'icona, c'è «Salva e carica», nel gioco.
 - Qui dentro niente foto e niente dati personali.

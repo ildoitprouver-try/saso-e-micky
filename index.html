@@ -233,15 +233,17 @@
   - prove/robot.js gioca da solo tutta la storia, per le prove.
   - strumenti/progetto.mjs, dove c'è Node: «node strumenti/progetto.mjs smonta» ricava da index.html la cartella
     sorgenti con un file per modulo, «monta» rifà index.html e controlla che lo script si legga, «sito» seguito
-    dall'indirizzo prepara la cartella pronto, cioè la copia per un sito normale, con dentro anche saso-e-micky.html,
-    il gioco in un file solo da scaricare.
+    dall'indirizzo prepara la copia per un sito normale, con dentro anche saso-e-micky.html, il gioco in un file solo
+    da scaricare: nella cartella pagine se l'indirizzo è di GitHub Pages, altrimenti nella cartella pronto. «ramo»
+    seguito da un messaggio mette la cartella pagine nel ramo gh-pages, che poi si carica con git push.
   - sito/ tiene i pezzi di quella copia: testata, icone, anteprima per le chat, impostazioni, e fuori-rete.js, che fa
     aprire il gioco anche senza internet.
-  Le cartelle sorgenti e pronto servono solo per lavorare: online resta questa pagina con i suoi attrezzi.
+  Le cartelle sorgenti, pronto e pagine servono solo per lavorare: online resta questa pagina con i suoi attrezzi.
 
   LA PAGINA ONLINE
   Il progetto sta in tre posti, da tenere uguali dopo ogni modifica: questa pagina su Claude, il sito e il repository
-  https://github.com/ildoitprouver-try/saso-e-micky, che tiene anche la storia delle modifiche.
+  https://github.com/ildoitprouver-try/saso-e-micky, che tiene anche la storia delle modifiche e, nel ramo gh-pages, la
+  copia per GitHub Pages (più sotto).
   Si aggiorna sempre la stessa pagina, mai una nuova: così il link non cambia.
   Per chi non ha Claude si prepara anche una copia per un sito normale. È questa stessa pagina senza la guida, con in
   testa descrizione, icona e anteprima per le chat, e la richiesta ai motori di ricerca di non mostrarla. Fuori da Claude
@@ -254,6 +256,11 @@
   si gioca con la copia. Su Claude questo non si può fare, quindi per giocare fuori rete si usa il sito.
   Il piano gratuito aggiunge un bollino in basso a destra che non si può nascondere: fit(), in 01-nucleo.js, gli lascia
   libera una striscia, in fondo oppure, con il telefono sdraiato, a destra: si sceglie quella che lascia il gioco più alto.
+  La stessa copia è pronta anche per GitHub Pages, gratis per un repository pubblico: sta nel ramo gh-pages, e il suo
+  indirizzo è https://ildoitprouver-try.github.io/saso-e-micky/. Si accende una volta sola dal sito di GitHub: Settings,
+  Pages, «Deploy from a branch», ramo gh-pages, cartella / (root), Save. Dopo ogni modifica si aggiorna anche quel ramo,
+  con i comandi che sono in README.md. Là sito/headers.txt non vale: per questo la richiesta ai motori di ricerca sta
+  anche dentro le pagine, e fuori-rete.js domanda ogni volta se c'è una versione più nuova.
 -->
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#150d2b;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

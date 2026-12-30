@@ -23,7 +23,8 @@ self.addEventListener('fetch', e => {
 
 async function pagina(e) {
   const c = await caches.open(SCORTA), copia = await c.match('./');
-  const rete = fetch(e.request).then(async r => {
+  /* no-cache: si domanda ogni volta al sito se c'è una versione più nuova, anche dove, come su GitHub Pages, il browser terrebbe buona la sua per dieci minuti */
+  const rete = fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' }).then(async r => {
     /* si aspetta che arrivi tutta: se la rete cade a metà è un errore, e si apre la copia. Si mette da parte solo il gioco, non altre pagine */
     if (r.ok) { const intera = r.clone(), testo = await r.clone().text(); if (testo.includes('id="gioco"')) await c.put('./', intera).catch(() => { }); }
     /* il sito non c'è o è guasto: si gioca con la copia. Se invece chiede una parola d'ordine o manda altrove, decide lui */

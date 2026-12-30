@@ -5,11 +5,15 @@
      node strumenti/progetto.mjs monta                      da sorgenti/ rifà index.html e controlla che lo script stia in piedi
      node strumenti/progetto.mjs sito https://indirizzo     da index.html prepara pronto/, la copia per un sito normale;
                                                             dentro c'è anche saso-e-micky.html, il gioco in un file solo
+     node strumenti/progetto.mjs ramo "messaggio"           mette pagine/ nel ramo gh-pages, da caricare con git push
+
+   L'indirizzo può avere una sottocartella. Se il sito è su github.io la copia va in pagine/ e non in pronto/, con i file
+   che servono a GitHub Pages al posto di quelli per Netlify. README.md dice come si carica.
 
    «smonta» e poi «monta» ridanno la pagina identica, byte per byte. Comanda sempre index.html, la pagina online:
-   sorgenti/ e pronto/ sono cartelle di lavoro e non si mettono accanto a lei. Il sito normale riceve solo pronto/. */
+   sorgenti/, pronto/ e pagine/ sono cartelle di lavoro e non si mettono accanto a lei. Il sito normale riceve solo la sua. */
 
-const GIUNTA = /^\/\* >>> (\d\d-[a-z0-9-]+\.js) \*\/\n/gm, CODA = '}\n</script>\n</body>', POSTO_GUIDA = '<!--GUIDA-->', POSTO_CODICE = '/*CODICE*/';
+const GIUNTA = /^\/\* >>> (\d\d-[a-z0-9-]+\.js) \*\/\n/gm, CODA = '}\n</script>\n</body>', POSTO_GUIDA = '<!--GUIDA-->', POSTO_CODICE = '/*CODICE*/', AVVISO = /(a questo indirizzo:<br><a href=")[^"]+(">)[^<]+/;
 
 /* dove comincia e dove finisce la guida, segni del commento compresi */
 function doveGuida(html) {
@@ -44,11 +48,16 @@ export function monta({ pagina, guida, moduli }) {
 export function sito(html, testa, indirizzo) {
   const [da, a] = doveGuida(html), t = html.slice(0, da) + html.slice(a + 1), riga = t.split('\n').find(r => r.startsWith('<meta name="claude:search"'));
   if (!riga) throw new Error('Non trovo la riga con la descrizione per Claude.');
-  return t.replace(riga, () => testa.replace(/\r/g, '').replace(/\n+$/, '').replaceAll('{SITO}', indirizzo.replace(/\/+$/, '')));
+  const casa = indirizzo.replace(/\/+$/, ''), pagina = t.replace(riga, () => testa.replace(/\r/g, '').replace(/\n+$/, '').replaceAll('{SITO}', casa));
+  // chi apre il gioco con JavaScript spento, per esempio nell'anteprima di un file, trova scritto l'indirizzo di questa copia
+  if (!AVVISO.test(pagina)) throw new Error('Non trovo l\'indirizzo nell\'avviso per chi ha JavaScript spento.');
+  // in una sottocartella l'indirizzo giusto finisce con la barra: senza, il sito ci deve mandare lui, e senza internet non ci riesce
+  const barra = new URL(casa).pathname === '/' ? '' : '/';
+  return pagina.replace(AVVISO, (_, a, b) => a + casa + barra + b + casa.replace('https://', '') + barra);
 }
 
 /* il gioco in un file solo, da scaricare e tenere con sé: niente guida, l'icona è dentro la pagina e non c'è niente da andare a prendere */
-export const solo = (html, icona) => sito(html, '<meta name="theme-color" content="#150d2b">\n<link rel="icon" type="image/png" href="data:image/png;base64,' + icona + '">', '');
+export const solo = (html, icona, indirizzo) => sito(html, '<meta name="robots" content="noindex, nofollow">\n<meta name="referrer" content="no-referrer">\n<meta name="theme-color" content="#150d2b">\n<link rel="icon" type="image/png" href="data:image/png;base64,' + icona + '">', indirizzo);
 
 /* lo script della pagina, da solo: serve a controllare che si legga (un nome dichiarato due volte lo ferma) */
 export const script = html => html.slice(html.lastIndexOf('<script>\n') + 9, html.lastIndexOf('\n</script>'));
@@ -69,12 +78,30 @@ if (/progetto\.mjs$/.test(argomenti[1] || '')) {
     const html = monta({ pagina: leggi('sorgenti/pagina.html'), guida: leggi('sorgenti/guida.txt'), moduli });
     new vm.Script(script(html), { filename: 'gioco.js' });
     scrivi('index.html', html); console.log('index.html: ' + Object.keys(moduli).length + ' moduli, ' + Math.round(Buffer.byteLength(html) / 1024) + ' KB');
-  } else if (cosa === 'sito' && /^https:\/\/[a-z0-9.-]+\/?$/i.test(indirizzo || '')) {
-    scrivi('pronto/index.html', sito(leggi('index.html'), leggi('sito/testa.html'), indirizzo));
-    scrivi('pronto/saso-e-micky.html', solo(leggi('index.html'), fs.readFileSync(dove('sito/icona-180.png')).toString('base64')));
-    // due file per Netlify hanno un nome speciale, e accanto alla pagina online ne portano uno qualunque
+  } else if (cosa === 'sito' && /^https:\/\/[a-z0-9.-]+(\/[a-z0-9._-]+)*\/?$/i.test(indirizzo || '')) {
+    const github = new URL(indirizzo).hostname.endsWith('.github.io'), copia = github ? 'pagine/' : 'pronto/';
+    // su Netlify ai collegamenti verso altri siti le intestazioni dicono di non raccontare da dove si arriva; su GitHub Pages non si possono mettere, e lo dice la pagina
+    const testa = leggi('sito/testa.html') + (github ? '<meta name="referrer" content="no-referrer">\n' : '');
+    const pagina = sito(leggi('index.html'), testa, indirizzo), file = solo(leggi('index.html'), fs.readFileSync(dove('sito/icona-180.png')).toString('base64'), indirizzo);
+    // la copia si rifà da capo, così ciò che si toglie da sito/ sparisce anche di qui. Restano le cose nascoste, come .netlify, che è di chi carica
+    if (fs.existsSync(dove(copia))) for (const n of fs.readdirSync(dove(copia))) if (n[0] !== '.') fs.rmSync(dove(copia + n), { recursive: true });
+    scrivi(copia + 'index.html', pagina); scrivi(copia + 'saso-e-micky.html', file);
+    // due file sono solo per Netlify e là hanno un nome speciale: accanto alla pagina online ne portano uno qualunque
     const speciali = { 'headers.txt': '_headers', 'netlify.txt': 'netlify.toml' };
-    for (const n of fs.readdirSync(dove('sito'))) if (n !== 'testa.html') fs.copyFileSync(dove('sito/' + n), dove('pronto/' + (speciali[n] || n)));
-    console.log('pronto/: ' + fs.readdirSync(dove('pronto')).join(', '));
-  } else console.log('Uso: node strumenti/progetto.mjs smonta | monta | sito https://indirizzo-del-sito');
+    for (const n of fs.readdirSync(dove('sito'))) if (n !== 'testa.html' && n[0] !== '.' && n !== 'Thumbs.db' && !(github && speciali[n])) fs.copyFileSync(dove('sito/' + n), dove(copia + (speciali[n] || n)));
+    // a GitHub Pages si dice di servire i file così come sono, senza passarli dal suo programma
+    if (github) scrivi(copia + '.nojekyll', '');
+    console.log(copia + ': ' + fs.readdirSync(dove(copia)).join(', '));
+  } else if (cosa === 'ramo' && (indirizzo || '').trim()) {
+    /* un commit con dentro esattamente i file di pagine/, dopo l'ultimo che sta su GitHub: si fa senza cambiare ramo e senza toccare main */
+    const { execFileSync } = await import('node:child_process'), git = (a, input = '') => execFileSync('git', a, { cwd: qui, input, encoding: 'utf8' }).trim();
+    if (!fs.existsSync(dove('pagine/index.html'))) throw new Error('Prima si prepara pagine/, con «sito» e l\'indirizzo di GitHub Pages.');
+    const prima = git(['ls-remote', 'origin', 'refs/heads/gh-pages']) && (git(['fetch', '-q', 'origin', 'gh-pages']), git(['rev-parse', 'FETCH_HEAD']));
+    // se un giorno il sito avrà un dominio suo, GitHub lo scrive nel ramo in un file che si chiama CNAME: quello si tiene
+    const file = fs.readdirSync(dove('pagine')).filter(n => n[0] !== '.' || n === '.nojekyll'), dominio = prima && git(['ls-tree', prima, 'CNAME']);
+    const albero = git(['mktree'], file.map(n => '100644 blob ' + git(['hash-object', '-w', '--no-filters', 'pagine/' + n]) + '\t' + n + '\n').join('') + (dominio ? dominio + '\n' : ''));
+    const uguale = prima && git(['rev-parse', prima + '^{tree}']) === albero;
+    git(['update-ref', 'refs/heads/gh-pages', uguale ? prima : git(['commit-tree', albero, ...(prima ? ['-p', prima] : []), '-F', '-'], indirizzo.trim() + '\n')]);
+    console.log(uguale ? 'Il ramo gh-pages su GitHub ha già questa copia: non c\'è niente da caricare.' : 'Ramo gh-pages pronto. Si carica con: git push origin gh-pages');
+  } else { console.log('Uso: node strumenti/progetto.mjs smonta | monta | sito https://indirizzo-del-sito | ramo "che cosa è cambiato"'); process.exitCode = 1; }
 }

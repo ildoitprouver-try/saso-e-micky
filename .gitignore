@@ -1,6 +1,7 @@
 # cartelle di lavoro: si rifanno con strumenti/progetto.mjs
 sorgenti/
 pronto/
+pagine/
 .netlify/
 node_modules/
 .DS_Store
