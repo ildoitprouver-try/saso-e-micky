@@ -8,6 +8,8 @@ L'indirizzo di prima, https://saso-e-micky.netlify.app, funziona ancora: il gioc
 
 Dopo la prima visita si apre anche senza internet. Sul telefono conviene l'icona nella schermata Home: su iPhone con Condividi in Safari, su Android dal menu di Chrome.
 
+Con il telefono sdraiato il gioco riempie tutto lo schermo. Su iPhone le barre di Safari se ne vanno solo scorrendo in su con il dito, e il gioco lo chiede; dall'icona non ci sono proprio. Su Android lo schermo intero parte al primo tocco.
+
 Da un ricordo all'altro si corre: Milano, le terme, il sogno di Disneyland, Berlino. Prima di Berlino c'è l'agenda, con cinque appuntamenti: ne bastano due, a scelta, e si parte per il 28 gennaio. Al Company si balla, finché Alfio, capelli lunghi e barba lunga, non spegne la musica: la pista va riconquistata. Chi ha fretta preme «Salta scena», sempre in alto a destra.
 
 L'audio parte al primo tocco o al primo tasto: di solito i browser non lasciano suonare una pagina appena aperta. Su iPhone, se il telefono è in silenzioso, il gioco tace anche con l'icona accesa.
