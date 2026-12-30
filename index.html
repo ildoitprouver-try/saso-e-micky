@@ -187,6 +187,23 @@
   fermo l'icona si barra, e al primo tocco riparti() lo spegne e lo riaccende. Il lettore delle canzoni proprie su iPhone
   parte da solo soltanto se un gesto l'ha già toccato: ci pensa Mie.sveglia(), in 25-musica.js.
 
+  LO SCHERMO E IL TELEFONO CHE GIRA
+  Tutto sta in 01-nucleo.js, sotto «lo schermo». L'altezza del gioco è sempre 720 punti, la larghezza V.W va da 960 a 1600
+  e cambia girando il telefono, anche a metà di una scena. Perciò le posizioni si scrivono a partire da V.W ogni volta che
+  si disegna; una scena che tiene da parte delle posizioni in punti le sposta nel suo metodo allarga(da, a), che fit()
+  chiama con la larghezza di prima e quella nuova.
+  Girando il telefono fit() lascia i tasti premuti e chiama blur() della scena: i livelli e le prove a tempo vanno in pausa.
+  «Gioca in orizzontale» serve a chi tiene bloccata la rotazione: dove si può gira lo schermo vero, altrove, come su iPhone,
+  si corica il foglio con dentro il gioco. La scelta è in Save.d.gira e si dimentica quando il telefono si gira da solo.
+  I telefoni avvisano tardi e danno misure provvisorie: rimisura() riguarda più volte, controllaVista() a ogni fotogramma.
+  Queste regole valgono dove si gioca con il dito (DITO): un portatile con lo schermo a tocco resta un computer, dove la
+  finestra si tira con il mouse e niente si sposta al primo tocco. I tocchi si contano da dove il disegno si vede davvero.
+  Con il dito la grana dei disegni (V.s) è la stessa in piedi e sdraiati, così girando il telefono quelli già pronti restano
+  buoni: spr() rifà solo quelli che cambiano misura. Perciò un disegno di spr() che dipende da V.W deve averlo anche nella
+  sua misura o nel suo nome, se no dopo la girata resta quello di prima.
+  Ogni disegno di spr() ha un nome che nessun altro usa: due disegni diversi con lo stesso nome finiscono uno al posto
+  dell'altro (è successo ai titoli di coda, con la fila dei pupazzi di neve al posto del cielo).
+
   LE PROVE
   La pagina espone window.TRE.
   - TRE.liv(n, x) apre un livello: 0 Milano, 2 terme, 3 Disneyland, 5 Berlino. x è il punto della strada.
@@ -199,7 +216,7 @@
   - TRE.prova('…') legge o cambia qualunque cosa del gioco: per esempio TRE.prova('nuovaPartita("m")') comincia da
     Micky, e TRE.prova('Game.sc.passo()') manda avanti una battuta.
   - Prima di aggiornare la pagina: si gioca il capitolo toccato con Saso e con Micky, su computer e su uno schermo da
-    telefono in orizzontale (844 per 390), e si controlla che la console non dia errori.
+    telefono in orizzontale (844 per 390), girandolo anche a metà, e si controlla che la console non dia errori.
   - Accanto a questa pagina c'è prove/robot.js, che gioca da solo tutta la storia e segnala errori e testi rotti.
     Le istruzioni sono in cima a quel file. Da un ricordo e da una tappa precisi si parte così, passando dal menu come
     farebbe una persona:  robot('m', .9, { ricordo: [3, 1] })
@@ -230,18 +247,23 @@
   se la rete tarda più di quattro secondi si apre quella messa da parte, e la nuova la volta dopo; se il sito dà errore
   si gioca con la copia. Su Claude questo non si può fare, quindi per giocare fuori rete si usa il sito.
   Il piano gratuito aggiunge un bollino in basso a destra che non si può nascondere: fit(), in 01-nucleo.js, gli lascia
-  libera la striscia in fondo.
+  libera una striscia, in fondo oppure, con il telefono sdraiato, a destra: si sceglie quella che lascia il gioco più alto.
 -->
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#150d2b;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #fermo{position:relative;z-index:9;box-sizing:border-box;min-height:100vh;padding:max(28px,env(safe-area-inset-top,0px)) 24px 28px;background:#150d2b;color:#fff1d6;text-align:center;font:20px/1.45 "Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
 #fermo h1{color:#ff7f9f;font-size:34px;margin:8px 0 18px}
 #fermo a{color:#ffd35a;font-size:22px}
+/* aperto dall'icona su iPhone, iOS 26 dà una finestra più bassa dello schermo finché la pagina non è alta quanto lui (visto nel simulatore da altri: https://github.com/frappe/frappe-ui/pull/1289) */
+@media (display-mode:standalone),(display-mode:fullscreen){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
 #tutto{position:fixed;left:0;top:0;width:100%;height:100%;transform-origin:0 0}
+/* la tacca e gli angoli del telefono, da leggere: li usa fit() */
+#bordi{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #gira{display:none;position:absolute;left:50%;transform:translateX(-50%);align-items:center;gap:10px;min-height:48px;padding:6px 22px 6px 16px;border:3px solid #fff1d6;border-radius:26px;background:rgba(34,26,61,.7);color:#fff1d6;font:19px/1.2 "Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 #gira svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 #gira:focus-visible{outline:3px solid #f4b52c;outline-offset:3px}
 .verticale #gira{display:flex}
+.girasotto.tocco.pad #gira{display:none}
 #gioco{position:absolute;display:block;outline:none;touch-action:none;background:#150d2b}
 #pad{display:none;position:fixed;inset:auto 0 0 0;justify-content:space-between;align-items:flex-end;pointer-events:none;padding:0 max(62px,env(safe-area-inset-right,0px)) max(5px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
 .tocco.pad #pad{display:flex}
@@ -263,6 +285,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#150d2b;overscroll-beh
 .alto #pad button{width:clamp(56px,18.5vw,84px);height:clamp(56px,18.5vw,84px)}
 .alto #pad button.salta{width:clamp(78px,25.5vw,112px);height:clamp(78px,25.5vw,112px)}
 .alto #pad button.potere{width:clamp(60px,18.5vw,88px);height:clamp(60px,18.5vw,88px)}
+/* telefono sdraiato, con il bollino di Netlify: la striscia libera è a destra e i tasti ci stanno dentro, uno sopra l'altro, sopra il bollino */
+.fianco #pad{padding-right:0}
+.fianco #pad>div:last-child{flex-direction:column;align-items:center;gap:10px;width:calc(var(--bl) - env(safe-area-inset-right,0px));margin:0 env(safe-area-inset-right,0px) calc(var(--ba) + min(34px,10vh)) 0}
+/* sdraiato con il bollino in fondo, come sulle tavolette: i tasti stanno più su, se no il pollice che scivola apre la finestrella di Netlify */
+.sopra #pad{padding-bottom:32px}
+.fianco #pad button.potere{align-self:auto}
+.fianco .foglietto{padding-right:calc(var(--bl) + 8px)}
 /* foglio girato: la larghezza vera del telefono fa da altezza */
 .girato #pad{padding:0 max(62px,env(safe-area-inset-bottom,0px)) max(5px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-top,0px))}
 .girato #pad button{width:clamp(54px,16.5vw,88px);height:clamp(54px,16.5vw,88px)}
@@ -294,7 +323,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#150d2b;overscroll-beh
 #musica .canzone:disabled{color:#8a7a8e;cursor:default}
 #musica .via{width:44px;font-size:24px;color:#7a3a5a}
 #musica .vol{display:flex;align-items:center;gap:14px;margin-top:14px}
-#musica .vol input{flex:1;min-width:80px;height:32px;accent-color:#234a94;touch-action:none}
+#musica .vol input{flex:1;min-width:80px;height:32px;accent-color:#234a94;touch-action:pan-y}
+.girato #musica .vol input{touch-action:none}
 .foglietto .nota{font-size:15.5px;color:#5a3a5e}
 @media (max-height:480px){.foglietto .carta{padding:12px 20px 16px}.foglietto h2{font-size:26px;margin-bottom:8px}#musica .modi label{padding:7px 12px}}
 .girato .foglietto{padding:10px max(12px,env(safe-area-inset-bottom,0px)) 10px max(12px,env(safe-area-inset-top,0px))}
@@ -328,7 +358,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#150d2b;overscroll-beh
 <noscript><div id="fermo"><h1>Saso &amp; Micky</h1><p>Qui il gioco non può partire, perché JavaScript è spento: succede nelle anteprime dei file.</p><p>Si gioca nel browser, a questo indirizzo:<br><a href="https://saso-e-micky.netlify.app">saso-e-micky.netlify.app</a></p><p>Con iPhone: apri quell'indirizzo con Safari, tocca Condividi e scegli «Aggiungi alla schermata Home». Dopo la prima volta il gioco parte anche senza internet.</p><p>Con Android: apri questo file con Chrome.</p></div></noscript>
 <div id="tutto">
 <canvas id="gioco" role="img" aria-label="Saso &amp; Micky a spasso nel multiverso dei ricordi: videogioco. Frecce per muoversi, spazio per saltare, X per il superpotere, Invio per confermare, Esc per la pausa."></canvas>
-<button type="button" id="gira"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="8" width="14" height="24" rx="3"/><path d="M33 12a15 15 0 0 1 1 13m0 0-5-3m5 3 3-5M7 28a15 15 0 0 1-1-13m0 0 5 3m-5-3-3 5"/></svg>Gira lo schermo</button>
+<button type="button" id="gira"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="8" width="14" height="24" rx="3"/><path d="M33 12a15 15 0 0 1 1 13m0 0-5-3m5 3 3-5M7 28a15 15 0 0 1-1-13m0 0 5 3m-5-3-3 5"/></svg>Gioca in orizzontale</button>
+<i id="bordi" aria-hidden="true"></i>
 <div id="pad" aria-hidden="true">
 <div class="frecce"><button data-a="left" tabindex="-1"><svg viewBox="0 0 60 60"><path d="M38 10 18 30l20 20"/></svg></button><button data-a="right" tabindex="-1"><svg viewBox="0 0 60 60"><path d="m22 10 20 20-20 20"/></svg></button></div>
 <div><button class="salta potere" data-a="power" tabindex="-1"><svg viewBox="0 0 60 60"><path d="m30 6 7.2 15.6 17 2-12.6 11.6 3.4 16.8L30 43.6 15 52l3.4-16.8L5.800 23.600l17-2z"/></svg></button><button class="salta" data-a="jump" tabindex="-1"><svg viewBox="0 0 60 60"><path d="M10 38 30 18l20 20"/></svg></button></div>
@@ -443,8 +474,9 @@ const C = {
 /* ---------- vista ---------- */
 const cv = document.getElementById('gioco');
 const cx = cv.getContext('2d', { alpha: false });
-const V = { W: 1280, H: 720, s: 1, cap: 1.5, l: 0, t: 0, k: 1, ver: 0 };
-const DITO = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const V = { W: 1280, H: 720, s: 1, cap: 1.5, l: 0, t: 0, k: 1, ver: 0, nb: 0, quando: -1e4 };
+/* si gioca con il dito: telefoni e tavolette. Un portatile con lo schermo a tocco resta un computer, anche dopo il primo tocco */
+const DITO = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 500;
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* i telefoni hanno poca memoria per i disegni: le tele grandi che non servono da un po' si sgonfiano */
@@ -453,49 +485,103 @@ const sgonfia = k => { k.width = k.height = 0; };
 function spazza(eta = 6) { for (const [n, k] of _sprites) if (k.width * k.height > 1.5e5 * V.s * V.s && _ora - k.uso > eta) { _sprites.delete(n); sgonfia(k); } }
 function spr(key, w, h, fn, s = V.s) {
   let k = _sprites.get(key);
+  /* girato il telefono si rifanno solo i disegni che hanno cambiato misura, cioè gli sfondi: gli altri sono già pronti. A telefono fermo, invece, una
+     misura tutta diversa vuol dire che due disegni hanno per sbaglio lo stesso nome: si rifà, se no uno finisce al posto dell'altro */
+  if (k) { const q = k.W === V.W ? .2 : 0; if (abs(k.lw - w) > w * q || abs(k.lh - h) > h * q) { sgonfia(k); k = null; } else k.W = V.W; }
   if (k) { k.uso = _ora; return k; }
   k = document.createElement('canvas');
   k.width = max(1, ceil(w * s)); k.height = max(1, ceil(h * s));
   const g = k.getContext('2d');
   g.scale(s, s);
   fn(g, w, h);
-  k.lw = w; k.lh = h; k.uso = _ora;
+  k.lw = w; k.lh = h; k.W = V.W; k.uso = _ora;
   _sprites.set(key, k);
   return k;
 }
 const dropSpr = pre => { for (const [n, k] of _sprites) if (n.startsWith(pre)) { _sprites.delete(n); sgonfia(k); } };
 
-/* tutto il gioco sta in un foglio che si puo' girare di lato: serve a chi tiene bloccata la rotazione del telefono */
-const _tutto = document.getElementById('tutto'), _gira = document.getElementById('gira');
-/* sui siti gratuiti Netlify mette un bollino suo in basso a destra, proprio dove stanno il salto e la terza risposta:
-   se c'è, il gioco gli lascia libera la striscia in fondo allo schermo. Altrove il bollino non esiste e non cambia niente */
-const bollino = () => { const b = document.getElementById('nl-badge-frame'); return b ? min(72, b.offsetHeight) : 0; };
+/* ---------- lo schermo: quanto è grande, da che parte sta, che cosa lascia libero ----------
+   tutto il gioco sta in un foglio che si può coricare: serve a chi tiene bloccata la rotazione del telefono */
+const _tutto = document.getElementById('tutto'), _gira = document.getElementById('gira'), _bordi = document.getElementById('bordi');
+/* sui siti gratuiti Netlify mette un bollino suo in basso a destra, che non si può togliere: il gioco gli lascia una striscia libera, in fondo oppure, con
+   il telefono sdraiato, a destra. Arriva un momento dopo la pagina, ma il suo posto è già pronto, così il gioco non cambia misura sotto gli occhi. Se
+   qualcuno apre la sua finestrella il gioco resta com'è. Altrove il bollino non esiste e non cambia niente */
+const SENZA = [0, 0], BOLLINO = [201, 64];
+function bollino() {
+  const b = document.getElementById('nl-badge-frame'), l = b && b.offsetWidth, h = b && b.offsetHeight;
+  if (b) return !l || !h ? SENZA : b.dataset.nlReady && l <= 240 && h <= 90 ? [l, h] : V.bol && V.bol[0] ? V.bol : BOLLINO;
+  return !V.senza && Game.t < 5 && navigator.onLine !== false && (document.querySelector('script[data-netlify-site-id]') || document.readyState === 'loading' && /\.netlify\.app$/.test(location.hostname)) ? BOLLINO : SENZA;
+}
+/* chi blocca la pubblicità blocca anche il bollino: allora il suo posto si libera subito */
+addEventListener('error', e => { const q = e.target; if (q && q.dataset && q.dataset.netlifySiteId) V.senza = 1; }, true);
+/* la tacca, gli angoli tondi e la barra in fondo: quanto spazio chiede il telefono, da sopra in senso orario */
+const bordi = () => { const q = getComputedStyle(_bordi); return [q.paddingTop, q.paddingRight, q.paddingBottom, q.paddingLeft].map(v => parseFloat(v) || 0); };
+/* sdraiato davvero: con la tastiera aperta la finestra è larga e bassa anche in piedi, ma non più larga del lato corto dello schermo */
+const sdraiato = () => innerWidth > innerHeight && (!DITO || innerWidth > 1.08 * min(screen.width, screen.height));
 function fit() {
-  const iw = max(innerWidth, 1), ih = max(innerHeight - (V.bo = bollino()), 1), dpr = window.devicePixelRatio || 1; V.girabile = (In.touch || DITO) && ih > iw * 1.1; V.gira = V.girabile && !!Save.d.gira; const ww = V.gira ? ih : iw, wh = V.gira ? iw : ih;
-  const asp = clamp(ww / wh, 4 / 3, 20 / 9);
-  const h = min(wh, ww / asp), w = h * asp;
-  const W = round(720 * asp);
-  const s = round(720 * clamp(h * dpr / 720, .34, In.touch || DITO ? min(V.cap, 1.25) : V.cap)) / 720;
-  const bw = round(W * s), bh = round(720 * s); V.iw = innerWidth; V.ih = innerHeight; Object.assign(_tutto.style, V.gira ? { width: ww + 'px', height: wh + 'px', transform: 'translateX(' + iw + 'px) rotate(90deg)' } : { width: '100%', height: V.bo ? wh + 'px' : '100%', transform: V.bo ? 'translate(0,0)' : 'none' });
-  const tall = wh > ww * 1.1;
-  V.l = (ww - w) / 2; V.t = tall && V.girabile ? max(0, (wh - h) * .28) : (wh - h) / 2; V.k = 720 / h;
+  const iw = max(innerWidth, 1), ih = max(innerHeight, 1), dpr = window.devicePixelRatio || 1, [bl, ba] = V.bol = bollino(), [su, dx, giu, sx] = bordi(), sc = Game.sc, W0 = V.W;
+  V.girabile = (In.touch || DITO) && ih > iw * 1.1; V.gira = V.girabile && !!Save.d.gira;
+  /* il posto del gioco nel foglio, e la misura più grande che ci sta fra 4:3 e 20:9. Con il bollino si sceglie la striscia che lo lascia più alto */
+  const posto = (x, y, w, h) => { const a = clamp(w / h, 4 / 3, 20 / 9); return { x, y, w, h, a, H: min(h, w / a) }; };
+  let P = V.gira ? posto(su, 0, ih - ba - su - (ba ? 0 : giu), iw) : posto(sx, su, iw - sx - dx, ih - ba - su);
+  const Q = DITO && bl && iw > ih && posto(sx, su, iw - sx - max(dx, bl), ih - su); V.fianco = !!Q && Q.H > P.H * 1.06 && Q.H * Q.H * Q.a > .85 * P.H * P.H * P.a; if (V.fianco) P = Q;
+  const h = P.H, w = h * P.a, W = round(720 * P.a), tall = !V.gira && P.h > P.w * 1.1, sotto = ba && !V.gira && !V.fianco;
+  /* la grana dei disegni. Con il dito è quella del telefono sdraiato anche quando è in piedi, e non cambia per poco: così girandolo restano buoni */
+  const tetto = DITO ? min(V.cap, 1.25) : V.cap; let s = round(720 * clamp((DITO ? max(h, .93 * min(iw, ih)) : h) * dpr / 720, .34, tetto)) / 720;
+  if (DITO && V.verso && V.s <= tetto + .001 && abs(s / V.s - 1) < .12) s = V.s;
+  const bw = round(W * s), bh = round(720 * s);
+  V.iw = innerWidth; V.ih = innerHeight; V.orli = [su, dx, giu, sx].join();
+  Object.assign(_tutto.style, V.gira ? { width: ih - ba + 'px', height: iw + 'px', transform: 'translateX(' + iw + 'px) rotate(90deg)' } : { width: '100%', height: sotto ? ih - ba + 'px' : '100%', transform: sotto ? 'translate(0,0)' : 'none' });
+  _tutto.style.setProperty('--bl', bl + 'px'); _tutto.style.setProperty('--ba', ba + 'px');
+  V.l = P.x + (P.w - w) / 2; V.t = P.y + (P.h - h) * (tall && V.girabile ? .28 : .5); V.k = 720 / h;
   cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.style.left = V.l + 'px'; cv.style.top = V.t + 'px';
-  document.body.classList.toggle('alto', tall); document.body.classList.toggle('girato', V.gira); document.body.classList.toggle('verticale', V.girabile && !V.gira); _gira.style.top = V.t + h + 18 + 'px';
+  for (const [n, q] of [['alto', tall], ['girato', V.gira], ['verticale', V.girabile && !V.gira], ['fianco', V.fianco], ['sopra', sotto && !tall]]) document.body.classList.toggle(n, !!q);
+  /* il tasto sta sopra il gioco, se c'è posto: sotto ci sono le frecce e il salto */
+  const aria = V.t - P.y - 48, su_ = aria > 5; _gira.style.top = (su_ ? V.t - 48 - min(16, aria / 2) : V.t + h + 18) + 'px'; document.body.classList.toggle('girasotto', !su_);
   if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
-  if (s !== V.s || W !== V.W) { V.s = s; V.W = W; V.ver++; _sprites.forEach(sgonfia); _sprites = new Map(); }
+  if (s !== V.s) { V.s = s; V.ver++; _sprites.forEach(sgonfia); _sprites = new Map(); }
+  if (W !== W0) { V.W = W; if (sc && sc.allarga) sc.allarga(W0, W); }
+  /* girato il telefono, niente resta premuto e quello che va a tempo aspetta in pausa */
+  const verso = V.gira ? 'coricato' : sdraiato() ? 'sdraiato' : 'in piedi'; if (verso !== V.verso) { if (V.verso && DITO) { molla(); if (sc && sc.blur) sc.blur(); } V.verso = verso; }
+  if (scrollX || scrollY) riporta();
 }
-function giraSchermo() { Save.d.gira = V.gira ? 0 : 1; Save.put(); fit(); In.px = In.py = -999; In.held = {}; In.down = In.click = false; UI.lock = .3; }
+/* dopo una girata o dopo la tastiera l'iPhone può lasciare la pagina spostata, e allora i tocchi cadono più in basso del dito: la si rimette in cima.
+   Il punto in più serve perché, se crede di esserci già, non si muove */
+function riporta() { const r = document.documentElement.style; r.height = 'calc(100% + 1px)'; scrollTo(0, 1); scrollTo(0, 0); r.height = ''; }
+/* «Gioca in orizzontale»: dove si può (di solito su Android) si va a schermo intero e gira lo schermo vero; altrove, come su iPhone, si corica il foglio */
+async function giraSchermo() {
+  const o = screen.orientation, d = document; let intero = 0;
+  if (V.gira) Save.d.gira = 0;
+  else {
+    const dopo = q => new Promise(f => setTimeout(f, q));
+    if (d.fullscreenEnabled && !d.fullscreenElement && o && o.lock) await Promise.race([dopo(1600), (async () => { await d.documentElement.requestFullscreen(); intero = 1; await o.lock('landscape'); await dopo(500); })().catch(() => { })]);
+    if (innerHeight > innerWidth) { Save.d.gira = 1; if (intero && d.fullscreenElement) d.exitFullscreen().catch(() => { }); }
+  }
+  Save.put(); fit(); molla();
+}
 _gira.addEventListener('click', giraSchermo);
-/* ruotando il telefono l'avviso di cambio misura a volte arriva tardi, o mai: meglio guardare da sé */
-/* mentre si incolla un codice la tastiera del telefono mangia mezzo schermo: non è un cambio di misura */
-const scrive = e => !!(e && e.tagName === 'TEXTAREA');
+/* mentre si incolla un codice la tastiera del telefono mangia mezzo schermo: non è un cambio di misura. Se cambia la larghezza sì */
+const scrive = e => !!(e && e.tagName === 'TEXTAREA'), tastiera = () => scrive(document.activeElement) && innerWidth === V.iw;
+/* girando il telefono l'avviso a volte arriva tardi, o mai, e le misure giuste arrivano dopo: si guarda a ogni fotogramma, e dopo ogni avviso si rimisura */
 function controllaVista() {
-  if (bollino() !== V.bo && !scrive(document.activeElement)) fit();
-  const w = innerWidth, h = innerHeight; if (w === V.iw && h === V.ih || scrive(document.activeElement)) { V.att = 0; return; }
-  if (w === V.pw && h === V.ph) { if (++V.att > 9) { V.att = 0; fit(); } } else V.att = 0; V.pw = w; V.ph = h;
+  if (document.hidden) return;
+  if (tastiera()) { V.att = 0; return; }
+  /* se il telefono si gira da solo il foglio coricato non serve più: quando lo si raddrizza il gioco è dritto. Deve però restare sdraiato un momento, a
+     gioco aperto: uscendo, l'iPhone misura la pagina anche nell'altro verso per farsene una foto, e chi tiene la rotazione bloccata perderebbe la scelta */
+  const ora = performance.now(); if (!Save.d.gira || !sdraiato()) V.ori = 0; else if (!V.ori) V.ori = ora; else if (ora - V.ori > 400) { Save.d.gira = 0; Save.put(); }
+  const b = bollino(), w = innerWidth, h = innerHeight; if (b[0] !== V.bol[0] || b[1] !== V.bol[1] || ++V.nb % 30 === 0 && bordi().join() !== V.orli) return fit();
+  if (w === V.iw && h === V.ih) { V.att = 0; return; }
+  if (w === V.pw && h === V.ph) { if (++V.att > (w === V.iw || !DITO ? 9 : 1)) { V.att = 0; fit(); } } else V.att = 0; V.pw = w; V.ph = h;
 }
-let _fitT = 0;
-addEventListener('resize', () => { clearTimeout(_fitT); _fitT = setTimeout(() => { if (!scrive(document.activeElement)) fit(); }, 120); });
+let _fitT = [];
+function rimisura() {
+  V.ori = 0;
+  /* girato mentre si scrive: la tastiera si chiude, se no resterebbe la misura di prima. Sul computer invece si aspetta che la finestra stia ferma */
+  const gira = DITO && innerWidth !== V.iw; if (gira) V.quando = performance.now(); if (gira && scrive(document.activeElement)) document.activeElement.blur();
+  _fitT.forEach(clearTimeout); _fitT = [gira ? 0 : 120, 350, 800, 1500].map(q => setTimeout(() => { if (document.hidden || tastiera()) return; fit(); if (q > 700 && performance.now() - V.quando < 4000) riporta(); }, q));
+}
+for (const [o, e] of [[window, 'resize'], [window, 'orientationchange'], [window, 'pageshow'], [screen.orientation, 'change'], [window.visualViewport, 'resize'], [document, 'fullscreenchange'], [document, 'visibilitychange']]) if (o && o.addEventListener) o.addEventListener(e, rimisura);
+document.addEventListener('focusout', e => { if (scrive(e.target)) setTimeout(() => { if (!scrive(document.activeElement)) riporta(); }, 150); });
 
 /* ---------- input ---------- */
 const In = { held: {}, hit: {}, q: [], taps: [], px: -999, py: -999, moved: false, click: false, down: false, touch: false };
@@ -518,7 +604,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const a = KEYMAP[e.code]; if (a) release(a); });
 addEventListener('blur', () => { In.held = {}; if (Game.sc && Game.sc.blur) Game.sc.blur(); });
-const doveV = e => { const g = V.gira; return [((g ? e.clientY : e.clientX) - V.l) * V.k, ((g ? V.iw - e.clientX : e.clientY) - V.t) * V.k]; }, toV = e => { [In.px, In.py] = doveV(e); };
+/* i tocchi si contano da dove il disegno si vede davvero: se il telefono sposta la pagina, restano sotto il dito */
+const doveV = e => { const g = V.gira, r = cv.getBoundingClientRect(), k = 720 / ((g ? r.width : r.height) || 1); return g ? [(e.clientY - r.top) * k, (r.right - e.clientX) * k] : [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }, toV = e => { [In.px, In.py] = doveV(e); };
 /* «Salta scena»: lo stesso tasto in ogni scena, sempre in alto a destra sotto la pausa. C'è in ogni scena con un metodo saltaScena() (stanno tutti nel
    modulo 45) e basta un tocco. Il tocco si ferma qui: quello che c'è sotto non lo sente. vivo dice se adesso si può premere, dito chi lo sta premendo */
 const Salta = {
@@ -566,8 +653,9 @@ for (const b of document.querySelectorAll('#pad .salta')) {
   b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
 }
 /* le frecce: il pollice può scivolare dall'una all'altra senza staccarsi */
+const dita = new Map();
 {
-  const fr = document.querySelector('#pad .frecce'), [sx, dx] = fr.children, dita = new Map();
+  const fr = document.querySelector('#pad .frecce'), [sx, dx] = fr.children;
   const lato = e => { const a = sx.getBoundingClientRect(), b = dx.getBoundingClientRect(); return (V.gira ? e.clientY < (a.bottom + b.top) / 2 : e.clientX < (a.right + b.left) / 2) ? 'left' : 'right'; };
   const agg = () => { const v = [...dita.values()]; for (const [b, a] of [[sx, 'left'], [dx, 'right']]) { const on = v.includes(a), giu = b.classList.contains('giu'); if (on && !giu) { press(a); b.classList.add('giu'); } else if (!on && giu) { release(a); b.classList.remove('giu'); } } };
   fr.addEventListener('pointerdown', e => { e.preventDefault(); wakeAudio(); dita.set(e.pointerId, lato(e)); try { e.target.closest('button').setPointerCapture(e.pointerId); } catch (_) { } agg(); });
@@ -575,6 +663,11 @@ for (const b of document.querySelectorAll('#pad .salta')) {
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) fr.addEventListener(k, e => { dita.delete(e.pointerId); agg(); });
 }
 const pad = on => document.body.classList.toggle('pad', !!on);
+/* niente resta premuto: il dito è rimasto dov'era, i tasti no */
+function molla() {
+  In.held = {}; In.down = In.click = false; In.taps.length = 0; In.px = In.py = -999; UI.lock = max(UI.lock, .3); Salta.dito = null; dita.clear();
+  for (const b of document.querySelectorAll('#pad .giu')) b.classList.remove('giu');
+}
 
 /* gamepad: stesso significato dei tasti */
 const _gp = {};
@@ -780,7 +873,8 @@ function iris(c, k) {        /* k=0 aperto, k=1 chiuso: sipario a forma di cuore
 function toggleFull() {
   try {
     if (document.fullscreenElement) document.exitFullscreen();
-    else { const p = document.documentElement.requestFullscreen?.(); if (p && p.catch) p.catch(() => { }); }
+    /* sul telefono lo schermo intero si gira anche da solo, dove il browser lo permette */
+    else { const p = document.documentElement.requestFullscreen?.(); if (p && p.then) p.then(() => (In.touch || DITO) && screen.orientation.lock('landscape')).catch(() => { }); }
   } catch (_) { }
 }
 
@@ -2489,7 +2583,7 @@ class Fx {
 }
 /* menu di pausa condiviso da tutte le scene di gioco */
 function pausaMenu(c, S, rifai) {
-  const V_ = [['p1', 'Riprendi', () => { S.pausa = false; }], ['p2', 'Ricomincia', () => go(rifai)], ['p3', audioSpento() ? 'Audio: spento' : 'Audio: acceso', tastoAudio], ['p6', 'Musica', apriMusica], ['p7', 'Salva e carica', apriSalva], ...(S.saltaScena ? [['p8', 'Salta scena', () => { if (Game.next) return; S.pausa = false; S.saltaScena(); }]] : []), ...(V.girabile ? [['p4', V.gira ? 'Schermo dritto' : 'Gira lo schermo', giraSchermo]] : document.fullscreenEnabled ? [['p4', 'Schermo intero', toggleFull]] : []), ['p5', 'Torna al titolo', () => go(() => new Titolo())]];
+  const V_ = [['p1', 'Riprendi', () => { S.pausa = false; }], ['p2', 'Ricomincia', () => go(rifai)], ['p3', audioSpento() ? 'Audio: spento' : 'Audio: acceso', tastoAudio], ['p6', 'Musica', apriMusica], ['p7', 'Salva e carica', apriSalva], ...(S.saltaScena ? [['p8', 'Salta scena', () => { if (Game.next) return; S.pausa = false; S.saltaScena(); }]] : []), ...(V.girabile ? [['p4', V.gira ? 'Schermo dritto' : 'Gioca in orizzontale', giraSchermo]] : document.fullscreenEnabled ? [['p4', document.fullscreenElement ? 'Esci da schermo intero' : 'Schermo intero', toggleFull]] : []), ['p5', 'Torna al titolo', () => go(() => new Titolo())]];
   velo(c, .62); const u = V_.length > 7 ? 64 : V_.length > 6 ? 69 : 76, h = 148 + V_.length * u, x = V.W / 2 - 200, y = 360 - h / 2; pannello(c, x, y, 400, h);
   sign(c, 'Pausa', V.W / 2, y + 88, 44, { al: 'center', col: C.corallo, sh: rgba(C.inch, .25), shd: 6 });
   UI.foglio = 1; V_.forEach(([id, s, fn], i) => { if (bottone(c, id, x + 50, y + 124 + i * u, 300, u - 13, s)) fn(); }); UI.foglio = 0;
@@ -2714,7 +2808,7 @@ class Strato {
     for (let j = floor(oy / TS); j * TS < oy + H; j++) for (let i = floor(ox / TS); i * TS < ox + W; i++) { const t = this.tess(i, j); if (t) c.drawImage(t.k, i * TS - ox + t.sx, j * TS - oy + t.sy); }
   }
   *scalda(len, y0) {      /* prepara tutte le tessere durante il cartello iniziale */
-    const s = V.s; for (let i = 0; i * TS < (len * this.px + V.W) * s; i++) for (let j = floor(y0 * this.py * s / TS); j * TS < 720 * s; j++) { if (this.T.get(i * 1000 + j) === undefined) { this.tess(i, j); yield; } }
+    if (this.ver !== V.ver) { this.svuota(); this.ver = V.ver; } const s = V.s; for (let i = 0; i * TS < (len * this.px + V.W) * s; i++) for (let j = floor(y0 * this.py * s / TS); j * TS < 720 * s; j++) { if (this.T.get(i * 1000 + j) === undefined) { this.tess(i, j); yield; } }
   }
 }
 function granaBN(q) { const d = q.createImageData(256, 256), r = seeded(41); for (let i = 0; i < d.data.length; i += 4) { const v = r() < .5 ? 20 : 255; d.data[i] = v; d.data[i + 1] = v * .92; d.data[i + 2] = v * .9; d.data[i + 3] = r() * 255; } q.putImageData(d, 0, 0); }
@@ -4759,7 +4853,10 @@ class Incontro {
     this.nr = Partita.rose[n] ? clamp(ceil(Partita.rose[n] * 12), 1, 12) : 0; if (this.nr) (io() === 'm' ? this.M : this.S).man = portato(this.nr);
   }
   enter() { suonaMusica('incontro'); this.g = io() === 'm' && this.copioneM ? this.copioneM() : this.copione(); this.passo(); }
-  blur() { if (this.gioco) this.pausa = true; }
+  /* le prove e le risposte a tempo non vanno avanti da sole */
+  blur() { if (this.gioco || this.cmd && this.cmd.tempo) this.pausa = true; }
+  /* il telefono si è girato e il quadro è più largo o più stretto: quello che sta in un punto preciso si sposta con lui */
+  allarga(da, a, f = x => x * a / da) { const q = this.cmd; for (const p of [...this.pop, ...this.fx.a]) p.x = f(p.x); if (q && q.pos) q.pos[0] = f(q.pos[0]); if (this.cat) this.cat.allarga(da, a); }
   passo(v) {
     const r = this.g.next(v), q = this.cmd = r.done ? null : r.value; this.ct = 0; this.cn = 0; this.cw = 0; if (r.done) { this.finito(); return; }
     if (q.ex) { if (q.chi === 's') this.exS = q.ex; else if (q.chi === 'm') this.exM = q.ex; } if (q.k === 'sc') { UI.lock = .5; UI.foc = null; this.scade = false; }
@@ -4903,6 +5000,8 @@ class DeLuca extends Incontro {
     if (G) { const P = G.posa(t), o = me === 's' ? oS : oM; Object.assign(me === 's' ? A : B, P); Object.assign(o, { hold: vassoio(G.presi), holdRot: 0 }); if (me === 's') { xs = G.x; fs = G.f; } else { xm = G.x; fm = G.f; } const Z = me === 's' ? B : A; Z.fh = [24, -28 + sin(t * 8) * 4]; Z.ly = -.6; Z.ex = G.stun > 0 ? 'shock' : G.fila > 4 ? 'joy' : 'worry'; }
     const chi = [() => this.attore(c, 's', xs, Y + 30, fs, 1.85, A, oS), () => this.attore(c, 'm', xm, Y + 30, fm, 1.85, B, oM)]; if (me === 's') chi.reverse(); chi[0](); chi[1](); if (G) { G.draw(c); if (this.gioco) G.cruscotto(c); }
   }
+  /* qui tutto è disposto attorno alla pasticceria, che sta al centro */
+  allarga(da, a) { const f = x => x + (a - da) / 2; super.allarga(da, a, f); for (const q of [this.ca, ...(this.su || [])]) if (q) q.x = f(q.x); }
   /* finché si sta zitti, la sfoglia si sbriciola */
   vive(dt) {
     const q = this.cmd, L = io() === 's', h = L ? this.hs : this.hm; this.sc = 0; if (q && q.k === 'sc' && q.tempo) { this.sc = this.ct / q.tempo; if (random() < dt * (3 + 16 * this.sc)) this.fx.add('pet', h[0] + (L ? 1 : -1) * R2(18, 44), h[1] + 92, R2(-20, 20), 20, .8, { s: R2(2, 3.6), g: 520, col: pick(['#f8d08a', '#e3a24e', '#fffaf0']) }); }
@@ -4919,12 +5018,12 @@ class DeLuca extends Incontro {
   terna(g) { return [g, ...shuffle([0, 1, 2, 3].filter(i => i !== g)).slice(0, 2)]; }
   /* la cameriera, il gatto e la forza di gravità */
   *volanti() {
-    const W = V.W, m = W / 2, me = io(), lu = lui(), a = this.S.dolce, b = this.M.dolce; this.ca = { st: 0, x: m + 176, y: 578, t: 0 }; Sfx.campanello(); yield aspetta(.25); this.exS = this.exM = 'happy'; yield aspetta(.4);
-    this.ca.st = 1; this.ca.t = 0; Sfx.miao(); Sfx.tonfo(); this.S.man = this.M.man = 0; this.exS = this.exM = 'shock'; this.su = []; for (let i = 0; i < 18; i++) this.su.push({ x: this.ca.x - 40, y: 500, vx: R2(-300, 200), vy: -R2(860, 1180), r: R2(0, 6), vr: R2(-9, 9) }); this.fx.scintille(this.ca.x - 50, 500, 24, '#ffe08a', 1.2); yield { k: 'di', chi: 'x', s: 'Le sfogliatelle! Diciotto! In volo!', pos: [clamp(this.ca.x - 120, 200, W - 200), 492] };
+    const me = io(), lu = lui(), a = this.S.dolce, b = this.M.dolce; this.ca = { st: 0, x: V.W / 2 + 176, y: 578, t: 0 }; Sfx.campanello(); yield aspetta(.25); this.exS = this.exM = 'happy'; yield aspetta(.4);
+    this.ca.st = 1; this.ca.t = 0; Sfx.miao(); Sfx.tonfo(); this.S.man = this.M.man = 0; this.exS = this.exM = 'shock'; this.su = []; for (let i = 0; i < 18; i++) this.su.push({ x: this.ca.x - 40, y: 500, vx: R2(-300, 200), vy: -R2(860, 1180), r: R2(0, 6), vr: R2(-9, 9) }); this.fx.scintille(this.ca.x - 50, 500, 24, '#ffe08a', 1.2); yield { k: 'di', chi: 'x', s: 'Le sfogliatelle! Diciotto! In volo!', pos: [clamp(this.ca.x - 120, 200, V.W - 200), 492] };
     yield fai((dt, s) => tutorial(s, 'Sfogliatelle in volo!', ['La cameriera ha incontrato il gatto: diciotto sfogliatelle sono per aria.', In.touch ? 'Trascina il dito per correre sotto con il vassoio.' : 'Corri sotto con il vassoio: frecce, oppure mouse.', 'Attento ai «panettoni»: a Milano quelli per strada sono di cemento.'], (c, x, y, tt) => { const u = (tt * .7) % 1; c.save(); c.translate(x, y - 50 + u * 84); c.rotate(tt * 2); c.scale(1.5, 1.5); dolce(c, 0, 1.6); c.restore(); c.save(); c.translate(x - 12, y + 62); c.scale(1.5, 1.5); guantiera(c, 4, 1.8); c.restore(); }));
     this.exS = this.exM = 'worry'; const G = this.cat = sfogliatelleInVolo(this, me === 's' ? this.hs[0] : this.hm[0]); suonaMusica('festa'); yield fai(dt => G.passo(dt)); suonaMusica('incontro'); const n = G.presi; this.cat = null; this.salve = n; this.ca && (this.ca.st = 3); Sfx.arrivo(); this.dai(max(1, round(n / 18 * 5)));
     yield di(lu, n === 18 ? 'Tutte e diciotto! Ma chi sei, un supereroe?' : n >= 12 ? n + ' salvate su diciotto! Io avrei salvato il vassoio.' : n >= 5 ? n + '. Le altre resteranno per sempre nei nostri cuori.' : 'Il gatto ti ringrazia. Personalmente.', n === 18 ? 'love' : n >= 12 ? 'joy' : 'smug');
-    yield { k: 'di', chi: 'x', s: 'Offre la casa. Per lo spettacolo.', pos: [clamp((this.ca || { x: m }).x + 10, 200, W - 200), 338] }; if (this.ca) this.ca.st = 4; this.S.dolce = a; this.M.dolce = b; this.S.man = this.M.man = 'dolce';
+    yield { k: 'di', chi: 'x', s: 'Offre la casa. Per lo spettacolo.', pos: [clamp((this.ca || { x: V.W / 2 }).x + 10, 200, V.W - 200), 338] }; if (this.ca) this.ca.st = 4; this.S.dolce = a; this.M.dolce = b; this.S.man = this.M.man = 'dolce';
   }
   *copione() { yield aspetta(.6); if (io() === 's') yield* this.daSaso(); else yield* this.daMicky(); yield aspetta(.5); }
   *daSaso() {
@@ -5090,6 +5189,8 @@ class Casa extends Incontro {
   }
   get kw() { return clamp(V.W / 1280, .78, 1.15); }
   X(d) { return d.x * V.W + (d.dx || 0) * this.kw; }
+  /* i mobili stanno a una frazione della stanza: chi ci cammina in mezzo resta accanto allo stesso mobile */
+  allarga(da, a) { super.allarga(da, a); this.sx *= a / da; this.svx = 0; this.meta = this.vaX = null; }
   ordine() { let a = 0, b = 0; for (const d of this.cose) { a += d.n0 - d.n; b += d.n0; } return a / b; }
   bolla(s, p, T = 1.9) { this.oss = this.oss.filter(o => o.p !== p); this.oss.push({ s, p, t: 0, T }); }
   chiamaWilliam() { if (this.wil) return; this.wil = { st: 0, t: 0, x: -.05, f: 1 }; Sfx.squillo(); this.bolla('William? Emergenza. Di nuovo.', 'hs'); }
@@ -5783,13 +5884,13 @@ class Titolo extends Fermata {
   draw(c, dt) {
     const W = V.W, t = this.t, q = this.cmd; this.scena(c, dt); this.fx.draw(c);
     if (this.vista === 'menu') { if (q && q.k === 'di') this.parla(c, q); this.menu(c); } else { velo(c, .5 * min(1, this.vt * 5)); this[this.vista](c, dt); }
-    if (this.vista === 'persone' || this.vista === 'guida') return; const at = aspettaTocco(); if (at) glow(c, W - 44, 44, 62, '#ffc24a', .62 + .3 * sin(t * 4.5)); if (tondo(c, 'audio', W - 44, 44, at ? 25 + 1.8 * sin(t * 4.5) : 25, audioSpento() ? 'muto' : 'suono', { m: 6 })) tastoAudio(); const due = V.gira || document.fullscreenEnabled; if (due && tondo(c, 'schermo', W - 106, 44, 25, V.gira ? 'gira' : 'schermo', { m: 6 })) V.gira ? giraSchermo() : toggleFull(); if (this.vista === 'menu' && bottone(c, 'musica', W - (due ? 316 : 254), 18, 168, 52, 'Musica', { size: 15, solo: 1, fn: (q, a, d, hot) => notina(q, 24, d / 2 + 1, .8, hot ? '#fffaf0' : C.corallo) })) apriMusica(); if (this.vista === 'menu' && bottone(c, 'salva', W - (due ? 316 : 254), 80, due ? 298 : 236, 52, 'Salva e carica', { size: 15, solo: 1, fn: (q, a, d, hot) => dischetto(q, 27, d / 2, hot ? '#fffaf0' : C.corallo) })) apriSalva(); if (this.vista === 'menu' && bottone(c, 'sfida', W - (due ? 316 : 254), 142, due ? 298 : 236, 52, 'Sfida a due', { size: 15, solo: 1, fn: (q, a, d, hot) => { for (const [k, X, D] of [['s', 9, this.dS], ['m', a - 45, this.dM]]) q.drawImage(testa(k, D), X, d / 2 - 19, 36, 36); } })) cominciaSfida(); if (this.vista === 'menu') { const w = due ? 298 : 236, x = W - (due ? 316 : 254), n = nuove(); if (bottone(c, 'album', x, 204, w, 52, 'Cartoline', { size: 15, solo: 1, fn: (q, a, d) => { q.save(); q.translate(33, d / 2); q.rotate(-.1); q.scale(.92, .92); cartolina(q, 1.5); q.restore(); txt(q, quante() + ' su ' + CARTOLINE.length, a - 18, d / 2 + 6, 17, { al: 'right', it: true, col: '#8a5a7a' }); } })) go(() => new Album()); if (n) { ell(c, x + w - 4, 208, 14, 14, INK); ell(c, x + w - 4, 208, 12, 12, C.corallo); sign(c, '' + n, x + w - 4, 213.5, 11, { al: 'center', col: '#fffaf0', wt: .2 }); } }
+    if (this.vista === 'persone' || this.vista === 'guida') return; const at = aspettaTocco(); if (at) glow(c, W - 44, 44, 62, '#ffc24a', .62 + .3 * sin(t * 4.5)); if (tondo(c, 'audio', W - 44, 44, at ? 25 + 1.8 * sin(t * 4.5) : 25, audioSpento() ? 'muto' : 'suono', { m: 6 })) tastoAudio(); const due = V.gira || document.fullscreenEnabled; if (due && tondo(c, 'schermo', W - 106, 44, 25, V.gira ? 'gira' : 'schermo', { m: 6 })) V.gira ? giraSchermo() : toggleFull(); if (this.vista === 'menu' && bottone(c, 'musica', W - 316, 18, due ? 168 : 230, 52, 'Musica', { size: 15, solo: 1, fn: (q, a, d, hot) => notina(q, 24, d / 2 + 1, .8, hot ? '#fffaf0' : C.corallo) })) apriMusica(); if (this.vista === 'menu' && bottone(c, 'salva', W - 316, 80, 298, 52, 'Salva e carica', { size: 15, solo: 1, fn: (q, a, d, hot) => dischetto(q, 27, d / 2, hot ? '#fffaf0' : C.corallo) })) apriSalva(); if (this.vista === 'menu' && bottone(c, 'sfida', W - 316, 142, 298, 52, 'Sfida a due', { size: 15, solo: 1, fn: (q, a, d, hot) => { for (const [k, X, D] of [['s', 9, this.dS], ['m', a - 45, this.dM]]) q.drawImage(testa(k, D), X, d / 2 - 19, 36, 36); } })) cominciaSfida(); if (this.vista === 'menu') { const w = 298, x = W - 316, n = nuove(); if (bottone(c, 'album', x, 204, w, 52, 'Cartoline', { size: 15, solo: 1, fn: (q, a, d) => { q.save(); q.translate(33, d / 2); q.rotate(-.1); q.scale(.92, .92); cartolina(q, 1.5); q.restore(); txt(q, quante() + ' su ' + CARTOLINE.length, a - 18, d / 2 + 6, 17, { al: 'right', it: true, col: '#8a5a7a' }); } })) go(() => new Album()); if (n) { ell(c, x + w - 4, 208, 14, 14, INK); ell(c, x + w - 4, 208, 12, 12, C.corallo); sign(c, '' + n, x + w - 4, 213.5, 11, { al: 'center', col: '#fffaf0', wt: .2 }); } }
   }
   menu(c) {
     const W = V.W, t = this.t, y2 = this.titolone(c);
     const P = Save.d.partita, V_ = [...(P ? [['continua', 'Continua: ' + SERE_D[clamp(P.n, 0, 5)]]] : []), ['nuova', P ? 'Nuova partita' : 'Gioca'], ['sere', 'I ricordi'], ['persone', 'Personaggi'], ['guida', 'Come si gioca']], n = V_.length, y0 = y2 + 30, h = min(66, (690 - y0 - (n - 1) * 11) / n), w = 340;
     V_.forEach(([id, s], i) => { const e = E.out(clamp(t * 2.2 - .5 - i * .14, 0, 1)); if (bottone(c, 'm-' + id, 48 - (1 - e) * 460, y0 + i * (h + 11), w, h, s, id === 'sere' ? { fn: (q, a, d, hot) => txt(q, (Save.d.sbl || 1) + ' su 6', a - 22, d / 2 + 6, 18, { al: 'right', it: true, col: hot ? '#ffe9cf' : '#8a5a7a' }) } : {})) this.scegli(id); });
-    const TOP = [Save.d.top && Save.d.top + ' con Saso', Save.d.topM && Save.d.topM + ' con Micky'].filter(Boolean).join(', '); if (TOP) txt(c, 'Miglior cuore: ' + TOP, 48 + w + 26, y0 + (h + 11) * n - 20, 21, { it: true, col: '#ffe3b5', ol: INK }); const gira = V.girabile && !V.gira; if (gira) txt(c, 'Gira il telefono: in orizzontale è più bello.', W / 2, 706, 24, { al: 'center', it: true, col: '#ffe3b5', ol: INK });
+    const TOP = [Save.d.top && Save.d.top + ' con Saso', Save.d.topM && Save.d.topM + ' con Micky'].filter(Boolean).join(', '); if (TOP) txt(c, 'Miglior cuore: ' + TOP, 48 + w + 26, y0 + (h + 11) * n - 20, 21, { it: true, col: '#ffe3b5', ol: INK }); const gira = V.girabile && !V.gira; if (gira) txt(c, 'Gira il telefono, o tocca «Gioca in orizzontale»: è più bello.', W / 2, 706, 24, { al: 'center', it: true, col: '#ffe3b5', ol: INK });
     if (!Save.dura) txt(c, 'Qui la partita non si conserva: prima di chiudere, prendi il codice da «Salva e carica».', W / 2, gira ? 676 : 708, 22, { al: 'center', it: true, col: '#ffd35a', ol: INK });
   }
   scegli(id) {
@@ -5840,7 +5941,7 @@ class Titolo extends Fermata {
   guida(c) {
     const W = V.W, w = min(1040, W - 48), x = W / 2 - w / 2, y = lerp(760, 24, E.out(min(1, this.vt * 2.4))), m = x + w * .5; pannello(c, x, y, w, 672); sign(c, 'Come si gioca', W / 2, y + 76, 36, { al: 'center', col: C.corallo }); sign(c, 'Con la tastiera', x + 44, y + 130, 17, { col: C.blu, wt: .16 }); sign(c, 'Con il telefono', m + 26, y + 130, 17, { col: C.blu, wt: .16 });
     const R = [[['←', '→'], 'cammina'], [['Spazio'], 'salta: più tieni, più sali'], [['X'], ['C'], 'usa e cambia superpotere'], [['T'], 'telepatia: una volta a incontro'], [['Invio'], 'conferma e va avanti'], [['Esc'], 'pausa'], [['M'], ['F'], 'audio, schermo intero']].map(r => r.length > 2 ? [[...r[0], ...r[1]], r[2]] : r); R.forEach(([T, s], i) => { let X = x + 44; const Y = y + 146 + i * 45.5; for (const q of T) X += tastoDis(c, X, Y, q) + 8; txt(c, s, X + 8, Y + 26, 21, { w: m - X - 20 }); });
-    let Y = y + 164; const F = s => { Y += txt(c, s, m + 26, Y, 19.5, { w: x + w - m - 62, lh: 1.25 }) + 8; }; F('Frecce a sinistra, salto e superpotere a destra.'); F('In orizzontale si vede tutto più grande.'); sign(c, 'Come si conquista', m + 26, Y + 24, 17, { col: C.blu, wt: .16 }); Y += 54; F('Si gioca come Saso o come Micky: stessi ricordi, due versioni dei fatti.'); F('Rose o sfogliatelle, risposte giuste, ritmo in pista: tutto riempie il cuore dell\'altro. E carica i superpoteri.'); F('Come finisce si sa: a Berlino, il 28 gennaio. Al Company, però, c\'è Alfio il guastafeste.');
+    let Y = y + 164; const F = s => { Y += txt(c, s, m + 26, Y, 19.5, { w: x + w - m - 62, lh: 1.25 }) + 8; }; F('Frecce a sinistra, salto e superpotere a destra.'); F('In orizzontale si vede tutto più grande. Se il telefono non gira, tocca «Gioca in orizzontale».'); sign(c, 'Come si conquista', m + 26, Y + 17, 17, { col: C.blu, wt: .16 }); Y += 45; F('Si gioca come Saso o come Micky: stessi ricordi, due versioni dei fatti.'); F('Rose o sfogliatelle, risposte giuste, ritmo in pista: tutto riempie il cuore dell\'altro. E carica i superpoteri.'); F('Come finisce si sa: a Berlino, il 28 gennaio. Al Company, però, c\'è Alfio il guastafeste.');
     ln(c, rgba(C.blu, .3), 1.5, x + 44, y + 480, x + w - 44, y + 480); txt(c, 'Un gioco fatto in casa, con affetto: disegni, musiche e battute sono originali. Tinder, Disneyland, Tower of Terror, Marvel, QC Terme, De Luca, Sushi Land, L\'Angolo Nascosto, Company, Macine, Jägermeister e Céline Dion non c\'entrano niente: nomi e marchi sono dei rispettivi proprietari.', x + 44, y + 508, 17.5, { it: true, w: w - 88, lh: 1.28, col: '#7a4a6a' });
     if (bottone(c, 'ok', W / 2 - 126, y + 592, 252, 58, 'Ho capito')) this.vai('menu');
   }
@@ -6054,6 +6155,12 @@ _S.tonfo = (t, z) => { osc('sine', 150, 46, t, .24, .42, z, { gl: .1, a: .002 })
 
 class Cattura {
   constructor(S, o) { Object.assign(this, { S, t: 0, cose: [], x: V.W / 2, x0: 66, x1: V.W - 66, v: 580, vx: 0, f: 1, fase: 0, stun: 0, meta: null, y: 520, w: 60, terra: 606, presi: 0, persi: 0, guai: 0, fila: 0, salto: 0, nu: [], cinematica: 0 }, o); }
+  /* il quadro cambia larghezza. Più largo: tutto resta attorno al centro, così quello che cade si raggiunge ancora. Più stretto, o fra i mobili di casa
+     (mobili): tutto si avvicina in proporzione */
+  allarga(da, a) {
+    const k = a / da, sc = this.mobili || k < 1, f = x => sc ? x * k : x + (a - da) / 2; this.x = f(this.x); this.meta = null; if (this.mobili) { this.x0 *= k; this.x1 *= k; } else this.x1 += a - da;
+    for (const q of this.cose) { q.x = f(q.x); if (q.xb !== undefined) q.xb = f(q.xb); if (q.vx && sc) q.vx *= k; } for (const p of this.piano || []) p[2] = f(p[2]); for (const n of this.nu) n.x = f(n.x);
+  }
   /* un fotogramma: restituisce vero quando il gioco è finito */
   passo(dt) {
     const S = this.S; S.gioco = 1; this.t += dt; this.stun = max(0, this.stun - dt); this.salto = max(0, this.salto - dt * 5);
@@ -6098,7 +6205,7 @@ function sfogliatelleInVolo(S, x) {
     genera() { while (this.piano.length && this.piano[0][0] <= this.t) { const [, k, X, vy, s] = this.piano.shift(); this.cose.push({ k, x: X, xb: X, y: -46, vy, g: k === 'pa' ? 190 : 0, r: k === 'pa' ? 0 : R2(0, 6), vr: k === 'pa' ? 0 : R2(-2.6, 2.6), s, t: 0, onda: k === 'pa' ? 0 : 24 }); } },
     prende(q, K) { this.esiti.push(1); Cattura.prototype.prende.call(this, q, K); }, perde() { this.esiti.push(0); }, male() { if (this.presi > 0 && this.esiti.lastIndexOf(1) >= 0) { this.presi--; this.esiti[this.esiti.lastIndexOf(1)] = 0; this.S.fx.petali(this.x, this.y, 8, '#e3a24e'); } },
     finita() { return !this.piano.length && !this.cose.length; },
-    cruscotto(c) { const d = min(31, W / 30), x0 = W / 2 - d * (N - 1) / 2, y = W < 1100 ? 152 : 136; rrect(c, x0 - 30, y - 25, d * (N - 1) + 60, 50, 14); c.fillStyle = 'rgba(30,14,58,.72)'; c.fill(); for (let i = 0; i < N; i++) { const e = this.esiti[i]; c.save(); c.translate(x0 + i * d, y); c.scale(.62, .62); if (e) dolce(c, 0, 2.4); else { c.globalAlpha = e === 0 ? .9 : .5; if (e === 0) { ln(c, '#ff8a7a', 6, -9, -9, 9, 9); ln(c, '#ff8a7a', 6, 9, -9, -9, 9); } else { c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.strokeStyle = '#fff1d6'; c.lineWidth = 3; c.setLineDash([6, 6]); c.stroke(); } } c.restore(); } }
+    cruscotto(c) { const W = V.W, d = min(31, W / 30), x0 = W / 2 - d * (N - 1) / 2, y = W < 1100 ? 152 : 136; rrect(c, x0 - 30, y - 25, d * (N - 1) + 60, 50, 14); c.fillStyle = 'rgba(30,14,58,.72)'; c.fill(); for (let i = 0; i < N; i++) { const e = this.esiti[i]; c.save(); c.translate(x0 + i * d, y); c.scale(.62, .62); if (e) dolce(c, 0, 2.4); else { c.globalAlpha = e === 0 ? .9 : .5; if (e === 0) { ln(c, '#ff8a7a', 6, -9, -9, 9, 9); ln(c, '#ff8a7a', 6, 9, -9, -9, 9); } else { c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.strokeStyle = '#fff1d6'; c.lineWidth = 3; c.setLineDash([6, 6]); c.stroke(); } } c.restore(); } }
   });
 }
 
@@ -6120,7 +6227,7 @@ const DISPENSA = {
 /* Saso lancia, Micky prende: la ricetta è in alto, i calzini non ne fanno parte */
 function aiFornelli(S, x, T) {
   const W = V.W; return new Cattura(S, {
-    x, y: 540, w: 56, terra: PIE + 6, x0: W * .3, x1: W * .955, v: 600, T, tipi: DISPENSA, avuti: {}, prox: .7, n: 0, coda: [],
+    mobili: 1, x, y: 540, w: 56, terra: PIE + 6, x0: W * .3, x1: W * .955, v: 600, T, tipi: DISPENSA, avuti: {}, prox: .7, n: 0, coda: [],
     manca() { return RICETTA.filter(([k, m]) => (this.avuti[k] || 0) < m); }, fatto() { let a = 0, b = 0; for (const [k, m] of RICETTA) { a += min(m, this.avuti[k] || 0); b += m; } return a / b; },
     genera(dt) {
       if (this.t > this.T || this.fatto() >= 1 || (this.prox -= dt) > 0) return; const M = this.manca(), no = this.n > 1 && random() < .32, k = no ? pick(['calza', 'soia', 'tele', 'latta']) : pick(M)[0], u = min(1, this.t / 24), x0 = S.sx + 44, y0 = 440, X = clamp(this.x + R2(-1, 1) * lerp(300, 460, u), this.x0 + 20, this.x1 - 10), g = 900, Tv = lerp(1.62, 1.3, u) + R2(-.08, .08), vy = (this.y - y0 - g * Tv * Tv / 2) / Tv;
@@ -6129,7 +6236,7 @@ function aiFornelli(S, x, T) {
     conta(q) { const m = RICETTA.find(r => r[0] === q.k)[1], a = this.avuti[q.k] = (this.avuti[q.k] || 0) + 1; return a === m ? 'Fatto!' : ''; },
     male() { }, finita() { return this.fatto() >= 1 ? (this.fine_ = (this.fine_ || 0) + 1 / 60) > .5 : this.t > this.T && !this.cose.length; },
     cruscotto(c) {
-      const d = 96, w = RICETTA.length * d + 112, x0 = W / 2 - w / 2, s = max(0, this.T - this.t), u = s < 8; rrect(c, x0, 12, w, 74, 16); c.fillStyle = 'rgba(30,14,58,.8)'; c.fill(); c.strokeStyle = 'rgba(255,233,176,.5)'; c.lineWidth = 2; c.stroke();
+      const W = V.W, d = 96, w = RICETTA.length * d + 112, x0 = W / 2 - w / 2, s = max(0, this.T - this.t), u = s < 8; rrect(c, x0, 12, w, 74, 16); c.fillStyle = 'rgba(30,14,58,.8)'; c.fill(); c.strokeStyle = 'rgba(255,233,176,.5)'; c.lineWidth = 2; c.stroke();
       RICETTA.forEach(([k, m], i) => { const a = min(m, this.avuti[k] || 0), X = x0 + 36 + i * d, ok = a >= m; c.save(); c.translate(X, 49); c.scale(.8, .8); this.tipi[k].fn(c); c.restore(); sign(c, ok ? 'ok' : a + '/' + m, X + 24, 57, 17, { col: ok ? '#8ff0a8' : '#fffaf0', wt: .17 }); });
       const X = x0 + w - 46; c.save(); c.translate(X, 49); if (u) { const z = 1 + abs(sin(S.t * 7)) * .1; c.scale(z, z); } ell(c, 0, 0, 29, 29, '#160b30'); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 26, -PI / 2, -PI / 2 + TAU * clamp(s / this.T, 0, 1)); c.closePath(); c.fillStyle = u ? C.corallo : '#5ab4c8'; c.fill(); ell(c, 0, 0, 18, 18, '#160b30'); sign(c, '' + ceil(s), 0, 7, 18, { al: 'center', col: '#fffaf0', wt: .17 }); c.restore();
       if (this.t < 5) { c.globalAlpha = min(1, (5 - this.t) * 2); txt(c, In.touch ? 'Trascina il dito: la pentola segue' : 'Frecce o mouse per muovere la pentola', W / 2, 116, 21, { al: 'center', col: '#fffaf0', ol: INK }); c.globalAlpha = 1; }
@@ -6320,13 +6427,17 @@ class Match extends Incontro {
   fuori(saltato) { if (this.uscito) return; this.uscito = 1; this.gioco = 0; Save.d.intro = true; Save.put(); if (!saltato) sblocca('match'); go(() => new Cartello(0)); }
   vive(dt) { if ((this.gocce = (this.gocce || 0) - dt) < 0) { this.gocce = 1.25; Sfx.pioggia(); } this.lampo = max(0, (this.lampo || 0) - dt * 2.4); if ((this.tuona = (this.tuona ?? 3.2) - dt) < 0) { this.tuona = R2(17, 30); this.lampo = 1; Sfx.tuono(); } this.tel = damp(this.tel, this.telV, 6.5, dt); this.su = damp(this.su, this.cmd && this.cmd.k === 'sc' ? 34 : 0, 8, dt); this.C.t += dt; if (this.toast) this.toast.t += dt; for (const m of this.chat) m.t += dt; if (this.mt >= 0) this.mt += dt; }
   /* ---------- sfogliare i profili ---------- */
+  /* se il telefono si gira mentre si trascina un profilo, il profilo torna al suo posto */
+  blur() { super.blur(); this.dr = null; }
   passa(d) { const C = this.C; if (C.via || !this.gioco) return; C.via = d; C.v = 500; this.dr = null; d > 0 ? Sfx.piace() : Sfx.scarta(); }
   sfoglia(dt) {
     const C = this.C, p = this.carte[this.ci], z = this.tz, y0 = this.ty, tap = In.taps.find(q => abs(q.x - this.tx) < (SW / 2 - 6) * z && q.y > y0 + 70 * z && q.y < y0 + 500 * z); this.gioco = 1;
     if (C.via) { C.v += 5200 * dt; C.x += C.via * C.v * dt; C.y += 60 * dt; if (abs(C.x) < 460) return 0; const d = C.via; if (!p.chi) { this.toast = { s: d > 0 ? p.si : p.no, t: 0 }; if (p.sf && d > 0) { this.fx.cuori(this.tx, 330, 10); Sfx.cuore(); } this[this.me === 's' ? 'exS' : 'exM'] = p.sf ? (d > 0 ? 'love' : 'shock') : d > 0 ? 'happy' : 'smug'; this.ci++; } Object.assign(C, { x: 0, y: 0, via: 0, t: 0, v: 0 }); this.gioco = 0; return d; }
     if (In.hit.left) this.passa(-1); else if (In.hit.right) this.passa(1);
     if (tap && C.t > .15) this.dr = { x: tap.x, y: tap.y, u: 0 };
-    if (this.dr) { this.dr.u += dt; if (In.down) { C.x = In.px - this.dr.x; C.y = (In.py - this.dr.y) * .4; } else { const v = C.x / max(.06, this.dr.u); In.click = false; if (abs(C.x) > 84 || (abs(C.x) > 24 && abs(v) > 520)) this.passa(C.x > 0 ? 1 : -1); else if (abs(C.x) < 6) this.scuoti = .5; this.dr = null; } } else if (!C.via) { C.x = damp(C.x, 0, 12, dt); C.y = damp(C.y, 0, 12, dt); }
+    /* si sceglie solo alzando il dito: se il telefono interrompe il gesto, perché si gira o arriva una chiamata, il profilo torna al suo posto */
+    const su = In.click;
+    if (this.dr) { this.dr.u += dt; if (In.down || su) { C.x = In.px - this.dr.x; C.y = (In.py - this.dr.y) * .4; } if (!In.down) { const v = C.x / max(.06, this.dr.u); In.click = false; if (su && (abs(C.x) > 84 || (abs(C.x) > 24 && abs(v) > 520))) this.passa(C.x > 0 ? 1 : -1); else if (su && abs(C.x) < 6) this.scuoti = .5; this.dr = null; } } else if (!C.via) { C.x = damp(C.x, 0, 12, dt); C.y = damp(C.y, 0, 12, dt); }
     if (this.scuoti > 0) { this.scuoti -= dt; C.x = sin(this.scuoti * 26) * 26 * this.scuoti; } return 0;
   }
   profilo(p, i) {
@@ -6634,6 +6745,14 @@ function chiudiMusica() { chiudiFoglio(byId('musica')); }
     for (const r of d.querySelectorAll('input[name=mus]')) r.addEventListener('change', () => { if (r.checked) scegliMusica(r.value); });
     byId('mus-file').addEventListener('change', async e => { const L = [...e.target.files], n = Mie.L.length; e.target.value = ''; if (!L.length) return; await Mie.aggiungi(L); Mie.vuole = 1; if (Save.d.mus !== 'mie') scegliMusica('mie'); else attacca(Au.nome || 'titolo'); Mie.vuole = 1; Mie.suona(n); });
     byId('mus-svuota').addEventListener('click', () => { Mie.L = []; Mie.i = 0; if (Mie.el) { Mie.el.pause(); Mie.el.removeAttribute('src'); } Cassetto.svuota(); attacca(Au.nome); elencoCanzoni(); });
+    /* il cursore del volume. Nel foglio coricato il browser non lo sa trascinare: lo si muove da qui. Se il dito voleva scorrere il foglio, torna dov'era */
+    { const v = byId('mus-vol'), k = v.closest('.carta'), dice = n => { v.value = n; v.dispatchEvent(new Event('input')); }; let q = null;
+      v.addEventListener('pointerdown', e => { q = { id: e.pointerId, x: e.clientX, y: e.clientY, v: v.value, s: k.scrollTop, m: 0 }; });
+      v.addEventListener('pointermove', e => {
+        if (!V.gira || !q || q.id !== e.pointerId) return; const dx = e.clientX - q.x, dy = e.clientY - q.y, r = v.getBoundingClientRect();
+        if (!q.m && hypot(dx, dy) > 8) q.m = abs(dx) > abs(dy) ? 'scorre' : 'volume'; if (q.m === 'scorre') k.scrollTop = q.s + dx; else if (q.m) dice(100 * (e.clientY - r.top) / r.height);
+      });
+      const fine = e => { if (q && (e.type === 'pointercancel' || q.m === 'scorre')) dice(q.v); q = null; }; v.addEventListener('pointerup', fine); v.addEventListener('pointercancel', fine); }
     byId('mus-vol').addEventListener('input', e => { Save.d.vol = clamp(e.target.value / 100, 0, 1); Save.put(); if (Au.x) Au.mus.gain.setTargetAtTime(.62 * Au.basso * volMus(), Au.x.currentTime, .05); });
     byId('mus-ok').addEventListener('click', chiudiMusica); vestiFoglio(d, chiudiMusica);
     /* aperto da solo, i collegamenti vanno in un'altra scheda; dentro claude.ai ci pensa già la pagina */
@@ -7893,7 +8012,7 @@ class Coda extends InPista {
   constructor(lv, r, o) { super(lv, r, { l: 90, salta: 1, ora: .62, dice: ['Volevo saltare la fila. L\'ho presa in pieno.', 'Permesso! Scusate! Permesso!'], ...o }); }
   becca(lv) { return lv.tocca(this.x - 54, this.y - 42, 104, 42); }
   draw(c, lv) {
-    c.translate(this.x, this.y + 3); c.rotate(atan2(neveB(this.u, 1), 1) * .7); soft(c, 0, 0, 82, 8, '#2a1a6a', .5); if (!this.k) { c.drawImage(spr('codaB', 210, 104, g => { g.translate(100, 92); codaN(g); }), -100, -92, 210, 104); return; }
+    c.translate(this.x, this.y + 3); c.rotate(atan2(neveB(this.u, 1), 1) * .7); soft(c, 0, 0, 82, 8, '#2a1a6a', .5); if (!this.k) { c.drawImage(spr('codaNeve', 210, 104, g => { g.translate(100, 92); codaN(g); }), -100, -92, 210, 104); return; }
     const k = min(1, this.t * 6); [['#5a66c8', '#9aa6f4'], ['#e2452f', '#ff8a6a'], ['#e8a01c', '#ffd98a']].forEach(([a, b], i) => { c.save(); c.translate(-52 + i * 52, 0); c.scale(.62, .62); restiN(c, 0, k); c.translate(-4, -22 * k); c.rotate([-.3, .2, .5][i]); CAPPELLI_N.cuffia(c, a, b); c.restore(); });
   }
 }
@@ -10017,14 +10136,19 @@ class AlfioCompany extends Alfio {
 /* ---------- la sfida: un livello piccolo, tutto dentro una pista ---------- */
 class Company extends Livello {
   constructor(da = {}) { super('company'); this.n = tappa = 4; this.da = da; this.tuffo = this.festa = 0; this.rifai = () => new Company(da); for (const _ of this.carica()); }
-  /* sui telefoni piccoli il tasto del salto arriva fin sulla pista: allora la si stringe dalle due parti, così resta al centro sotto l'insegna, e
-     sotto il pollice non succede niente. Chi ricomincia sta comunque dentro la pista */
+  /* sui telefoni i tasti possono arrivare fin sulla pista, a destra il salto e a sinistra le frecce: allora la si stringe dalle due parti, così resta
+     al centro sotto l'insegna, e sotto i pollici non succede niente. Chi ricomincia sta comunque dentro la pista. Se il telefono si gira i tasti
+     cambiano posto, e la pista si misura di nuovo */
   enter() {
-    pad(true); this.tar = false; this.tempi = null; const b = this.boss, d = b.x1 - this.sponda(b.x1); b.x0 += d; b.x1 -= d; b.casa = b.x = b.x1 - 130; this.cp.x = this.p.x = max(this.cp.x, b.x0 + 80); b.comincia(); this.camera(1);
+    pad(true); this.tar = false; this.tempi = null; const b = this.boss; this.sponde(); b.x = b.casa; this.cp.x = this.p.x = max(this.cp.x, b.x0 + 80); b.comincia(); this.camera(1);
   }
-  sponda(x1) {
-    const q = In.touch && document.querySelector('#pad [data-a=jump]'), r = q && q.getBoundingClientRect(); if (!r || !r.width) return x1; const [X, Y] = doveV({ clientX: V.gira ? r.right : r.left, clientY: r.top });
-    return Y < 600 ? clamp(PALCO + X - V.W / 2 - 16, 1310, x1) : x1;
+  allarga() { this.sponde(); const b = this.boss, p = this.p; if (b.st !== 'scende') b.x = clamp(b.x, b.x0 + 60, b.x1 - 60); p.x = clamp(p.x, b.x0 + 20, b.x1 - 20); this.cp.x = max(this.cp.x, b.x0 + 80); this.camera(1); }
+  /* quanto entrano i tasti nella pista, dal bordo: conta solo un tasto che arriva sopra il pavimento */
+  sponde() {
+    const b = this.boss, [x0, x1] = this.pista = this.pista || [b.x0, b.x1], q = n => { const e = In.touch && document.querySelector('#pad [data-a=' + n + ']'), r = e && e.getBoundingClientRect(); return r && r.width ? r : 0; }, D = q('jump'), S = q('right'); let k = 0;
+    if (D) { const [X, Y] = doveV({ clientX: V.gira ? D.right : D.left, clientY: D.top }); if (Y < 600 && X < V.W) k = max(k, x1 - (PALCO + X - V.W / 2 - 16)); }
+    if (S) { const [X, Y] = doveV({ clientX: S.right, clientY: V.gira ? S.bottom : S.top }); if (Y < 600 && X > 0) k = max(k, PALCO + X - V.W / 2 + 16 - x0); }
+    k = clamp(k, 0, 120); b.x0 = x0 + k; b.x1 = x1 - k; b.casa = b.x1 - 130;
   }
   battito() { return battitoDi(this.t, /sconfitto|ballo/.test(this.boss.st) ? 120 : 112); }
   passo(dt) {
