@@ -5,10 +5,11 @@
      node strumenti/progetto.mjs monta                      da sorgenti/ rifà index.html e controlla che lo script stia in piedi
      node strumenti/progetto.mjs sito https://indirizzo     da index.html prepara pronto/, la copia per un sito normale;
                                                             dentro c'è anche saso-e-micky.html, il gioco in un file solo
-     node strumenti/progetto.mjs ramo "messaggio"           mette pagine/ nel ramo gh-pages, da caricare con git push
 
    L'indirizzo può avere una sottocartella. Se il sito è su github.io la copia va in pagine/ e non in pronto/, con i file
-   che servono a GitHub Pages al posto di quelli per Netlify. README.md dice come si carica.
+   che servono a GitHub Pages al posto di quelli per Netlify. E se dopo l'indirizzo c'è un messaggio fra virgolette, la
+   copia va anche nel ramo gh-pages, da caricare con «git push origin gh-pages»: per questo serve il repository scaricato
+   con git clone. README.md dice come si fa.
 
    «smonta» e poi «monta» ridanno la pagina identica, byte per byte. Comanda sempre index.html, la pagina online:
    sorgenti/, pronto/ e pagine/ sono cartelle di lavoro e non si mettono accanto a lei. Il sito normale riceve solo la sua. */
@@ -67,7 +68,7 @@ if (/progetto\.mjs$/.test(argomenti[1] || '')) {
   const fs = await import('node:fs'), path = await import('node:path'), vm = await import('node:vm');
   const qui = path.resolve(path.dirname(argomenti[1]), '..'), dove = f => path.join(qui, f), leggi = f => fs.readFileSync(dove(f), 'utf8');
   const scrivi = (f, t) => { fs.mkdirSync(path.dirname(dove(f)), { recursive: true }); fs.writeFileSync(dove(f), t); };
-  const [, , cosa, indirizzo] = argomenti;
+  const [, , cosa, indirizzo, messaggio] = argomenti;
   if (cosa === 'smonta') {
     if (fs.existsSync(dove('sorgenti'))) throw new Error('La cartella sorgenti/ c\'è già: per non cancellare il lavoro fatto, spostala o eliminala tu.');
     const p = smonta(leggi('index.html')); scrivi('sorgenti/pagina.html', p.pagina); scrivi('sorgenti/guida.txt', p.guida);
@@ -79,29 +80,33 @@ if (/progetto\.mjs$/.test(argomenti[1] || '')) {
     new vm.Script(script(html), { filename: 'gioco.js' });
     scrivi('index.html', html); console.log('index.html: ' + Object.keys(moduli).length + ' moduli, ' + Math.round(Buffer.byteLength(html) / 1024) + ' KB');
   } else if (cosa === 'sito' && /^https:\/\/[a-z0-9.-]+(\/[a-z0-9._-]+)*\/?$/i.test(indirizzo || '')) {
-    const github = new URL(indirizzo).hostname.endsWith('.github.io'), copia = github ? 'pagine/' : 'pronto/';
+    const github = new URL(indirizzo).hostname.endsWith('.github.io'), copia = github ? 'pagine' : 'pronto', file = {};
     // su Netlify ai collegamenti verso altri siti le intestazioni dicono di non raccontare da dove si arriva; su GitHub Pages non si possono mettere, e lo dice la pagina
     const testa = leggi('sito/testa.html') + (github ? '<meta name="referrer" content="no-referrer">\n' : '');
-    const pagina = sito(leggi('index.html'), testa, indirizzo), file = solo(leggi('index.html'), fs.readFileSync(dove('sito/icona-180.png')).toString('base64'), indirizzo);
-    // la copia si rifà da capo, così ciò che si toglie da sito/ sparisce anche di qui. Restano le cose nascoste, come .netlify, che è di chi carica
-    if (fs.existsSync(dove(copia))) for (const n of fs.readdirSync(dove(copia))) if (n[0] !== '.') fs.rmSync(dove(copia + n), { recursive: true });
-    scrivi(copia + 'index.html', pagina); scrivi(copia + 'saso-e-micky.html', file);
+    file['index.html'] = sito(leggi('index.html'), testa, indirizzo);
+    file['saso-e-micky.html'] = solo(leggi('index.html'), fs.readFileSync(dove('sito/icona-180.png')).toString('base64'), indirizzo);
     // due file sono solo per Netlify e là hanno un nome speciale: accanto alla pagina online ne portano uno qualunque
     const speciali = { 'headers.txt': '_headers', 'netlify.txt': 'netlify.toml' };
-    for (const n of fs.readdirSync(dove('sito'))) if (n !== 'testa.html' && n[0] !== '.' && n !== 'Thumbs.db' && !(github && speciali[n])) fs.copyFileSync(dove('sito/' + n), dove(copia + (speciali[n] || n)));
+    for (const n of fs.readdirSync(dove('sito'))) if (n !== 'testa.html' && n[0] !== '.' && n !== 'Thumbs.db' && !(github && speciali[n])) file[speciali[n] || n] = fs.readFileSync(dove('sito/' + n));
     // a GitHub Pages si dice di servire i file così come sono, senza passarli dal suo programma
-    if (github) scrivi(copia + '.nojekyll', '');
-    console.log(copia + ': ' + fs.readdirSync(dove(copia)).join(', '));
-  } else if (cosa === 'ramo' && (indirizzo || '').trim()) {
-    /* un commit con dentro esattamente i file di pagine/, dopo l'ultimo che sta su GitHub: si fa senza cambiare ramo e senza toccare main */
-    const { execFileSync } = await import('node:child_process'), git = (a, input = '') => execFileSync('git', a, { cwd: qui, input, encoding: 'utf8' }).trim();
-    if (!fs.existsSync(dove('pagine/index.html'))) throw new Error('Prima si prepara pagine/, con «sito» e l\'indirizzo di GitHub Pages.');
-    const prima = git(['ls-remote', 'origin', 'refs/heads/gh-pages']) && (git(['fetch', '-q', 'origin', 'gh-pages']), git(['rev-parse', 'FETCH_HEAD']));
-    // se un giorno il sito avrà un dominio suo, GitHub lo scrive nel ramo in un file che si chiama CNAME: quello si tiene
-    const file = fs.readdirSync(dove('pagine')).filter(n => n[0] !== '.' || n === '.nojekyll'), dominio = prima && git(['ls-tree', prima, 'CNAME']);
-    const albero = git(['mktree'], file.map(n => '100644 blob ' + git(['hash-object', '-w', '--no-filters', 'pagine/' + n]) + '\t' + n + '\n').join('') + (dominio ? dominio + '\n' : ''));
-    const uguale = prima && git(['rev-parse', prima + '^{tree}']) === albero;
-    git(['update-ref', 'refs/heads/gh-pages', uguale ? prima : git(['commit-tree', albero, ...(prima ? ['-p', prima] : []), '-F', '-'], indirizzo.trim() + '\n')]);
-    console.log(uguale ? 'Il ramo gh-pages su GitHub ha già questa copia: non c\'è niente da caricare.' : 'Ramo gh-pages pronto. Si carica con: git push origin gh-pages');
-  } else { console.log('Uso: node strumenti/progetto.mjs smonta | monta | sito https://indirizzo-del-sito | ramo "che cosa è cambiato"'); process.exitCode = 1; }
+    if (github) file['.nojekyll'] = '';
+    // solo adesso, con tutti i pezzi in mano, la copia si rifà da capo: ciò che si toglie da sito/ sparisce anche di qui. Le cose nascoste, come .netlify, restano: sono di chi carica
+    const c = fs.lstatSync(dove(copia), { throwIfNoEntry: false });
+    if (c && !c.isDirectory()) throw new Error(copia + ' non è una cartella vera, e svuotandola si cancellerebbero cose di altri: spostala tu.');
+    if (c) for (const n of fs.readdirSync(dove(copia))) if (n[0] !== '.') fs.rmSync(dove(copia + '/' + n), { recursive: true });
+    for (const n in file) scrivi(copia + '/' + n, file[n]);
+    console.log(copia + '/: ' + Object.keys(file).join(', '));
+    if (github && (messaggio || '').trim()) {
+      /* un commit con dentro esattamente questi file, dopo l'ultimo che sta su GitHub: si fa senza cambiare ramo e senza toccare main */
+      const { execFileSync } = await import('node:child_process'), git = (a, input = '') => execFileSync('git', a, { cwd: qui, input, encoding: 'utf8' }).trim();
+      if (git(['rev-parse', '--show-prefix'])) throw new Error('Questa cartella sta dentro un altro repository. Il ramo si prepara in quello del gioco, scaricato con git clone.');
+      const prima = git(['ls-remote', 'origin', 'refs/heads/gh-pages']) && (git(['fetch', '-q', 'origin', 'gh-pages']), git(['rev-parse', 'FETCH_HEAD']));
+      // se un giorno il sito avrà un dominio suo, GitHub lo scrive nel ramo in un file che si chiama CNAME: quello si tiene
+      const dominio = prima && !file.CNAME && git(['ls-tree', prima, 'CNAME']);
+      const albero = git(['mktree'], Object.keys(file).map(n => '100644 blob ' + git(['hash-object', '-w', '--no-filters', copia + '/' + n]) + '\t' + n + '\n').join('') + (dominio ? dominio + '\n' : ''));
+      const uguale = prima && git(['rev-parse', prima + '^{tree}']) === albero;
+      git(['branch', '-f', 'gh-pages', uguale ? prima : git(['commit-tree', albero, ...(prima ? ['-p', prima] : []), '-F', '-'], messaggio.trim() + '\n')]);
+      console.log(uguale ? 'Il ramo gh-pages su GitHub ha già questa copia: non c\'è niente da caricare.' : 'Ramo gh-pages pronto. Si carica con: git push origin gh-pages');
+    }
+  } else { console.log('Uso: node strumenti/progetto.mjs smonta | monta | sito https://indirizzo-del-sito'); process.exitCode = 1; }
 }

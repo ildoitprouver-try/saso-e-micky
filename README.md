@@ -36,15 +36,14 @@ In `pronto/` finisce anche `saso-e-micky.html`: il gioco in un file solo, da sca
 
 ## La copia per GitHub Pages
 
-L'indirizzo è https://ildoitprouver-try.github.io/saso-e-micky/. Si accende una volta sola, su GitHub: **Settings**, **Pages**, **Deploy from a branch**, ramo `gh-pages`, cartella `/ (root)`, **Save**. Dopo ogni modifica si aggiorna così:
+L'indirizzo è https://ildoitprouver-try.github.io/saso-e-micky/. È acceso dal 30 dicembre 2026; se un giorno si spegnesse, si riaccende su GitHub: **Settings**, **Pages**, **Deploy from a branch**, ramo `gh-pages`, cartella `/ (root)`, **Save**. Dopo ogni modifica si aggiorna così:
 
 ```bash
-node strumenti/progetto.mjs sito https://ildoitprouver-try.github.io/saso-e-micky
-node strumenti/progetto.mjs ramo "Che cosa è cambiato"
+node strumenti/progetto.mjs sito https://ildoitprouver-try.github.io/saso-e-micky "Che cosa è cambiato"
 git push origin gh-pages
 ```
 
-La prima riga prepara la cartella `pagine/`, la seconda la mette nel ramo `gh-pages`, la terza la carica. GitHub può metterci fino a dieci minuti a mostrare la versione nuova.
+La prima riga prepara la copia nella cartella `pagine/` e la mette nel ramo `gh-pages`, la seconda lo carica. Serve il repository scaricato con `git clone`. GitHub può metterci fino a dieci minuti a mostrare la versione nuova.
 
 ## Da ricordare
 
