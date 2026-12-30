@@ -106,16 +106,16 @@
   Sono Milano (0), le terme (2), Disneyland (3) e Berlino (5). Il motore è in 10-livello.js, i pezzi con cui si costruisce
   in 11-ostacoli.js, e ogni livello ha il suo file: 12-duomo.js, 13-terme.js, 14-disneyland.js, 31-berlino.js. In mappa(b)
   il Mastro posa tutto da sinistra a destra: terra, case, lampioni (da lì si riparte), rose, guai.
-  - Non devono somigliarsi: in ognuno c'è almeno un pezzo in cui ci si muove in un altro modo. A Milano la bici con il
-    campanello, il filo del bucato e il tetto del tram; alle terme la corrente; a Disneyland il divano che vola; a Berlino
-    lo slittino.
+  - Non devono somigliarsi: in ognuno c'è almeno un pezzo in cui ci si muove in un altro modo. A Milano la bici di Micky
+    (e il monopattino di Saso) con il campanello, il filo del bucato e il tetto del tram; alle terme la corrente; a
+    Disneyland il divano che vola; a Berlino lo slittino.
   - Un pezzo così è una classe che estende Tratto, in 11-ostacoli.js, e si posa con b.tratto(). Va da x0 a x1, dice quando
     si comincia (prende), come ci si muove (passo) e che cosa si vede (posa, dietro, davanti, scritte). Il primo ostacolo
     di ogni tipo è una prova e non fa danni; lv.avviso() scrive in alto che cosa fare adesso.
   - b.zona() cambia solo i numeri della fisica solita in un pezzo di strada: gravità, presa delle scarpe, velocità, vento.
-  - In fondo alla strada non c'è nessun nemico: c'è un ultimo pezzo tutto suo, e poi l'altro che aspetta. A Milano il tetto
-    del 154, i piccioni e la fontana; alle terme il fenicottero gonfiabile e le bolle di sapone; a Disneyland il muro del
-    castello e i tamburi.
+  - In fondo alla strada non c'è nessun nemico: c'è un ultimo pezzo tutto suo, e poi l'altro. A Milano, con Saso, il tetto
+    del 154, i piccioni, la fontana e Micky che arriva in bici; con Micky, l'ultima pedalata fino da Saso. Alle terme il
+    fenicottero gonfiabile e le bolle di sapone; a Disneyland il muro del castello e i tamburi.
   - La scritta in alto ha un colore per ogni cosa: rosso si preme, blu si sta fermi, verde si colpisce, verde acqua avvisa.
     La rossa compare solo quando premere è giusto davvero, contando i riflessi di chi legge (da due a cinque decimi di
     secondo). Se l'ostacolo si vede prima, lo annuncia una scritta verde acqua: «Arriva un palo…», «Pronto a saltare…».
@@ -138,6 +138,12 @@
   - Saso: Deliveroo, William che pulisce, l'informatica. Micky: ordine, cucina, musical, matematica.
   - La casa di Saso ha l'arredamento tutto rosso: i colori sono in ROSSI, in 16-casa.js. Quello che è fuori posto ha
     altri colori, altrimenti non si vedrebbe.
+  - Micky arriva in bici solo e soltanto nel primo livello, al primo appuntamento. Se si gioca con Saso spunta in fondo alla
+    strada e parcheggia davanti a De Luca; se si gioca con lui, la bici si guida, e il traguardo aspetta che ci salga, anche
+    quando arriva in volo. Saso lì va in monopattino. Negli altri livelli e nelle altre serate Micky non ha la bici.
+  - Nel match, prima della persona giusta, passano tre profili: «Caso Umano 1», «Caso Umano 2» e «Caso Umano 3», uguali per
+    Saso e per Micky e sempre in quest'ordine (CASI, in 24-match.js). Niente oggetti e niente animali. Si ride con affetto:
+    niente insulti, niente battute sui corpi, nessuno di vero.
   - A Micky piacciono le sfogliatelle più dei babà, ma alle terme non ci sono.
   - I giochi si devono capire al primo sguardo: un gesto solo, tre righe di spiegazione, una prova senza voti prima di
     cominciare, e una scritta che dice sempre che cosa fare adesso.
@@ -2820,6 +2826,7 @@ class Livello {
     const D = this.D = LIVELLI[n]; this.n = tappa = n; this.t = 0;
     this.main = new Strato(1, 1); this.over = new Strato(1, 1); this.strati = [];
     this.sol = []; this.dyn = []; this.tratti = []; this.zone = []; this.tratto = null; this.boss = null; this.fermo = 0; this.voci = []; this.posti = []; this.avv = null; this.ent = []; this.rose = []; this.spec = []; this.lamp = []; this.bonus = [];
+    this.ospite = this.saluto = null;      /* ospite: chi aspetta, quando non sta fermo ma arriva anche lui; saluto: che cosa dice all'incontro */
     this.fx = new Fx(); this.modo = 'gioca'; this.mt = 0; this.scossa = 0; this.msg = null; this.pausa = false;
     this.presi = 0; this.colpi = 0; this.spN = 0; this.combo = 0; this.comboT = 0;
     D.fondo(this); D.mappa(new Mastro(this));
@@ -2847,6 +2854,7 @@ class Livello {
     if (this.boss) this.boss.batti(dt, this); if (this.modo === 'gioca' && !this.fermo) { if (In.hit.jump || In.hit.up) p.buf = .13; if (In.hit.down && p.g && p.g.one && !p.g.molla) { p.drop = .2; p.y += 3; p.g = null; } }
     const n = max(1, ceil(dt / (1 / 120))), h = dt / n;
     for (let i = 0; i < n; i++) this.passo(h);
+    if (this.ospite) this.ospite.passo(dt, this);
     this.fx.update(dt); this.mt += dt; this.scossa = max(0, this.scossa - dt); this.comboT -= dt;
     if (this.msg && (this.msg.t += dt) > this.msg.d) this.msg = null;
     p.sv += (-p.sq * 340 - p.sv * 17) * dt; p.sq += p.sv * dt; p.sq = clamp(p.sq, -.3, .3);
@@ -2877,7 +2885,7 @@ class Livello {
     /* orizzontale: solo i blocchi pieni fanno da muro */
     let nx = max(p.x + (p.vx + (Z && Z.vento || 0)) * dt, 46);
     for (const s of this.sol) if (!s.one && p.y > s.y + 15 && p.y - PH < s.y + s.h && nx + PW > s.x && nx - PW < s.x + s.w) { nx = p.x <= s.x + s.w / 2 ? s.x - PW : s.x + s.w + PW; p.vx = 0; }
-    if (nx > this.D.meta.x - 78) { nx = this.D.meta.x - 78; p.vx = 0; }   /* chi arriva planando non supera il traguardo */
+    const fin = this.fin(); if (nx > fin) { nx = fin; p.vx = 0; }   /* chi arriva planando non supera il traguardo */
     if (this.boss) nx = this.boss.argine(nx, p);
     p.x = nx;
     /* verticale */
@@ -2904,6 +2912,8 @@ class Livello {
     if (!T) { T = this.tratti.find(q => p.x >= q.x0 && p.x < q.x1 && q.prende(this, p)); if (!T) return false; this.tratto = T; T.t = 0; T.fatto = 0; p.g = null; p.tr = 0; p.jump = false; T.sale(this, p); }
     p.buf -= dt; p.coy = 0; p.air = .2; T.t += dt; T.passo(dt, this, p, p.stun > 0 ? {} : In.held); if (T.fatto || p.x >= T.x1) this.lasciaTratto(); return true;
   }
+  /* fin dove si può andare: a un passo dal traguardo, o dalla fine di un tratto che va fatto per forza e non è ancora cominciato (manca) */
+  fin() { const T = this.tratti.find(q => q.manca); return T ? T.x1 - 60 : this.D.meta.x - 78; }
   lasciaTratto() { const T = this.tratto; if (!T) return; this.tratto = null; T.scende(this, this.p); }
   /* le zone cambiano solo i numeri della fisica solita: g la gravità, att la presa delle scarpe, v la velocità, vento la spinta. Durante il duello
      del Company comanda quella di Alfio, se una sua mossa ne ha messa una (b.zona) */
@@ -2939,7 +2949,7 @@ class Livello {
     p.x = p.safe.x; p.y = p.safe.y; p.vx = p.vy = 0; p.inv = 2; p.stun = .3; p.ex = 'shy'; p.et = 1.4; p.g = null; this.dire(pick(suo(this.D, 'tonfi')));
   }
   ko() { this.modo = 'ko'; this.mt = 0; this.koS = pick(suo(this.D, 'ko')); this.finePotere(); Sfx.ko(); }
-  risorgi() { const p = this.p; Object.assign(p, { x: this.cp.x, y: this.cp.y, vx: 0, vy: 0, cuori: 3, inv: 1.6, stun: 0, g: null, ex: 'ok', et: 0, safe: { ...this.cp } }); this.modo = 'gioca'; this.msg = null; this.tratto = null; this.camera(1); for (const e of [...this.ent, ...this.dyn, ...this.tratti]) { e.tolto = 0; if (e.reset) e.reset(this); } }
+  risorgi() { const p = this.p; Object.assign(p, { x: this.cp.x, y: this.cp.y, vx: 0, vy: 0, cuori: 3, inv: 1.6, stun: 0, g: null, ex: 'ok', et: 0, safe: { ...this.cp } }); this.modo = 'gioca'; this.msg = null; this.tratto = null; this.camera(1); for (const e of [...this.ent, ...this.dyn, ...this.tratti]) { e.tolto = 0; if (e.reset) e.reset(this); } if (this.ospite) this.ospite.reset(); }
 
   raccogli() {
     const p = this.p; if (this.modo === 'ko') return;
@@ -2953,17 +2963,17 @@ class Livello {
     for (const b of this.bonus) if (!b.ok && abs(b.x - p.x) < 36 && b.y > p.y - 110 && b.y < p.y + 20 && p.cuori < 3) { b.ok = true; p.cuori++; Sfx.cuore(); this.fx.cuori(b.x, b.y, 7); this.dire('Panzerotto bollente! Un cuore in più, un palato in meno.', 2.8); p.ex = 'love'; p.et = 1.2; }
     for (const s of this.stelle) if (!s.ok && abs(s.x - p.x) < 44 && s.y > p.y - 118 && s.y < p.y + 26) { s.ok = true; this.fx.scintille(s.x, s.y, 26, '#ffe04a', 1.1); this.fx.coriandoli(s.x, s.y, 8); this.ricarica(1); this.pulsa = 1; Sfx.speciale(); }
     for (const l of this.lamp) if (!l.on && p.x > l.x - 14 && abs(p.y - l.y) < 420) { l.on = true; l.t = this.t; this.cp = { x: l.x, y: l.y }; Sfx.lampione(); this.fx.scintille(l.x, l.y - 150, 16, '#ffd98a'); }
-    const m = this.D.meta; if (this.modo === 'gioca' && p.x > m.x - 330 && p.g && abs(p.y - m.y) < 30 && !(this.boss && !this.boss.vinto)) { this.modo = 'arrivo'; this.mt = 0; this.msg = null; this.finePotere(); pad(false); this.alTraguardo(); }
+    const m = this.D.meta; if (this.modo === 'gioca' && p.x > m.x - 330 && p.g && abs(p.y - m.y) < 30 && !(this.boss && !this.boss.vinto) && !this.tratti.some(T => T.manca)) { this.modo = 'arrivo'; this.mt = 0; this.msg = null; this.finePotere(); pad(false); this.alTraguardo(); }
   }
   /* il traguardo si segna appena raggiunto: chi chiude qui ritrova il livello superato. Con il riepilogo si riscrive, perché negli ultimi passi si
      raccoglie ancora qualcosa; le figuracce si contano una volta sola */
   alTraguardo(saltato) { const P = Partita, n = this.n; P.rose[n] = this.rose.length ? this.presi / this.rose.length : 1; P.spec[n] = this.spN; P.colpi += this.colpi - (this.contate || 0); this.contate = this.colpi; segna(n, 1, 0, 0, saltato ? undefined : this.colpi); Save.put(); }
   arrivo(dt) {
     const p = this.p, m = this.D.meta;
-    if (p.x >= m.x - 94 && abs(p.vx) < 20) {
+    if (p.x >= m.x - 94 && abs(p.vx) < 20 && (!this.ospite || this.ospite.pronto)) {
       if (!this.qui) { this.qui = this.mt; p.ex = 'love'; p.et = 99; Sfx.arrivo(); this.fx.cuori((p.x + m.x) / 2, (p.y + (m.my ?? m.y)) / 2 - 120, 12); if (m.my) p.f = 1; }
       if (this.mt - this.qui > .4 && random() < dt * 5) this.fx.cuori((p.x + m.x) / 2 + R2(-30, 30), (p.y + (m.my ?? m.y)) / 2 - 110, 1);
-      if (this.mt - this.qui > 1.5) this.fine = true;
+      if (this.mt - this.qui > (this.saluto ? 2.2 : 1.5)) this.fine = true;
     }
   }
   camera(dt) {
@@ -3036,6 +3046,7 @@ class Livello {
   }
   micky(c) {
     const D = this.D, m = D.meta, t = this.t; if (m.x < this.cam.x - 200 || m.x > this.cam.x + V.W + 200) return;
+    if (this.saluto && this.qui && !this.fine) this.voce(m.x, (m.my ?? m.y) - 134, this.saluto(), E.back(min(1, (this.mt - this.qui) * 5))); if (this.ospite) { this.ospite.draw(c, this); return; }
     const near = this.qui || this.p.x > m.x - 460, P = near ? POSE.wave(t, 2) : POSE.idle(t, 2); P.ex = this.qui ? 'happy' : near ? 'happy' : 'ok'; if (!near) P.lx = .8;
     const my = m.my ?? m.y; soft(c, m.x, my + 1, 32, 6, '#1d0c36', .5); c.save(); c.translate(m.x, my + 1); c.scale(near ? -KS : KS, KS); person(c, this.dM, P, { ol: 2.3, alone: D.alone, appannati: D.appannati }); c.restore();
   }
@@ -3090,8 +3101,10 @@ class Cartello {
     sign(c, D.sera, 0, -70, 34, { al: 'center', col: '#ffe3b5' }); sign(c, D.nome, 0, 60, 96, { al: 'center', col: '#fffaf0', sh: rgba('#1a0b33', .55), shd: 12, inl: D.carta }); c.restore();
     c.globalAlpha = ramp(.5, .9, t); txt(c, suo(D, 'scopo'), W / 2, 440, 27, { al: 'center', it: true, col: '#fff1d6', w: min(760, W - 120) }); c.globalAlpha = 1;
     const P = POSE.run(t * 2.1, 1, t), xk = this.ok ? 1 : .15 + .7 * (1 - exp(-t * .7)); P.nh = [15, 13]; c.lineCap = 'round'; ln(c, rgba('#1a0b33', .35), 6, W / 2 - 220, 640, W / 2 + 220, 640); this.xk = damp(this.xk || 0, xk, 4, 1 / 60); ln(c, '#fff1d6', 6, W / 2 - 220, 640, W / 2 - 220 + 440 * this.xk, 640);
-    c.save(); c.translate(W / 2 - 220 + 440 * this.xk, 637); c.scale(.6, .6); person(c, dress(Save.d.looks[perMe('saso', 'micky')], null, D.abiti), P, { ol: 2.4, hold: portato(5), n: 5, holdRot: perMe(.4, 0), back: D.schiena }); c.restore();
-    c.save(); c.translate(W / 2 + 278, 637); c.scale(-.6, .6); person(c, dress(Save.d.looks[perMe('micky', 'saso')], null, D.abiti), POSE.idle(t, 1), { ol: 2.4 }); c.restore();
+    /* nel primo livello, e solo lì, Micky arriva in bici: il cartello lo dice subito, da qualunque parte stia */
+    const bici = this.n === 0 ? io() : 0, giro = this.xk * 34 * (bici === 's' ? .3 : 1), Q = P_ => bici ? inSella({ ...POSE.idle(t, 1), ex: 'happy' }, giro, P_, 9) : 0;
+    c.save(); c.translate(W / 2 - 220 + 440 * this.xk, 637); c.scale(.6, .6); if (bici === 'm') bicicletta(c, giro, 0, t); person(c, dress(Save.d.looks[perMe('saso', 'micky')], null, D.abiti), bici === 'm' ? Q(5) : P, { ol: 2.4, hold: portato(5), n: 5, holdRot: perMe(.4, 0), back: D.schiena }); if (bici === 'm') bicicletta(c, giro, 1, t); c.restore();
+    c.save(); c.translate(W / 2 + (bici === 's' ? 300 + (1 - this.xk) * 130 : bici ? 300 : 278), 637); c.scale(-.6, .6); if (bici === 's') bicicletta(c, giro, 0, t); person(c, dress(Save.d.looks[perMe('micky', 'saso')], null, D.abiti), bici === 's' ? Q(0) : POSE.idle(t, 1), { ol: 2.4 }); if (bici === 's') bicicletta(c, giro, 1, t); c.restore();
   }
 }
 
@@ -3261,7 +3274,7 @@ class Mastro {
   arco(x0, x1, y, h, n) { for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) : .5; this.lv.rose.push({ x: lerp(x0, x1, t), y: y - 4 * h * t * (1 - t) }); } return this; }
   spec(x, y) { this.lv.spec.push({ x, y }); return this; }
   bonus(x, y) { this.lv.bonus.push({ x, y }); return this; }
-  lamp(x, y) { this.lv.lamp.push({ x, y, on: false, t: 0 }); return this; }
+  lamp(x, y, sx = 74) { this.lv.lamp.push({ x, y, sx, on: false, t: 0 }); return this; }      /* sx: quanto più avanti del lampione sta la stella */
   tratto(T) { this.lv.tratti.push(T); return this; }
   zona(x0, x1, o) { this.lv.zone.push({ x0, x1, ...o }); return this; }
   poster(x, y, w, h, rot, fn, z = 2) { return this.deco(x - w / 2 - 12, y - h / 2 - 12, x + w / 2 + 12, y + h / 2 + 12, g => manifesto(g, x, y, w, h, rot, fn), z); }
@@ -3339,46 +3352,99 @@ function targaVia(g, x, y, s, su) {
   if (su) sign(g, su, x, Y + 16.4, 8.4, { al: 'center', col: '#3a3456', wt: .16 }); sign(g, s, x, Y + (su ? 34 : 19), z, { al: 'center', col: '#3a3456', wt: .16 });
 }
 const targaPorpora = (g, x, y) => targaVia(g, x, y, 'Porpora', 'Via Nicola Antonio');
-/* ---------- la bici ---------- */
-/* si pedala da sola, su per le rampe: il salto qui è il campanello. Chi sta in mezzo alla strada va avvisato, chi dorme no. Il primo di ogni tipo
-   è una prova e non fa danni */
+/* ---------- la bici di Micky e il monopattino di Saso ---------- */
+/* Micky arriva in bici solo e soltanto qui, nel primo livello. Saso nello stesso tratto guida un monopattino, così la bici resta quella di Micky.
+   Si va da soli, su per le rampe: il salto qui è il campanello. Chi sta in mezzo alla strada va avvisato, chi dorme no. Il primo di ogni tipo è una
+   prova e non fa danni. dice: le battute di quando si sale e di quando si scende. arriva: è l'ultima pedalata, quella fino da De Luca */
 class Pedalata extends Tratto {
-  constructor(x0, x1, suolo, gente) { super(x0, x1, { suolo, gente, st: 0, v: 0, bv: 0, bx: x0 + 30, giro: 0, din: 9, era: 0 }); }
-  reset() { Object.assign(this, { st: 0, v: 0, bv: 0, bx: this.x0 + 30, din: 9, era: 0 }); }
+  constructor(x0, x1, suolo, gente, o) {
+    super(x0, x1, { suolo, gente, st: 0, v: 0, bv: 0, bx: x0 + 30, giro: 0, din: 9, era: 0, arriva: 0, mono: io() === 's', ...o });
+    this.dice = this.dice || (this.mono ? ['Un monopattino con il gatto di serie. Lo prendo!', 'Parcheggiato di traverso. Per tradizione.'] : ['La mia bici! Luci, freni, campanello: a norma. Il gatto, meno.', 'Parcheggiata dritta. Dentro le righe.']);
+  }
+  reset() { Object.assign(this, { st: 0, v: 0, bv: 0, bx: this.x0 + 30, din: 9, era: 0, segue: 0 }); }
   quota(x) { const S = this.suolo; for (let i = 1; i < S.length; i++) if (x < S[i][0]) return lerp(S[i - 1][1], S[i][1], clamp((x - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), 0, 1)); return S[S.length - 1][1]; }
   prossimo(p) { return this.gente.find(o => !o.fatto && o.x > p.x - 10); }
-  prende(lv, p) { return !this.st && !!p.g && p.x < this.x0 + 260 && abs(p.y - this.quota(p.x)) < 14; }
-  sale(lv, p) { this.st = 1; this.v = max(130, p.vx * .6); this.era = 1; this.ang = 0; Sfx.dindin(); lv.dire(perMe('Una bici con il gatto di serie. La prendo!', 'Una bici. Luci, freni, campanello: è a norma. Salgo.'), 2.2); }
+  prende(lv, p) { return !this.st && !!p.g && p.x > this.bx - 8 && p.x < (this.arriva ? this.bx + 44 : this.x0 + 300) && abs(p.y - this.quota(p.x)) < 14; }
+  /* Micky da De Luca ci arriva sempre in bici: finché non ci è salito il traguardo aspetta. Chi ha già davanti sente il campanello della partenza */
+  get manca() { return !!this.arriva && !this.st; }
+  sale(lv, p) { this.st = 1; this.v = max(130, p.vx * .6); this.era = 1; this.ang = 0; Sfx.dindin(); lv.dire(this.dice[0], this.arriva ? 1.7 : 2.2); const o = this.prossimo(p); if (o && !o.prova && !o.dorme && o.x - p.x < 240) o.senti(lv); }
   passo(dt, lv, p) {
     const q = !!(In.held.jump || In.held.up), o = this.prossimo(p); if (q && !this.era && !(p.stun > 0)) this.suona(lv, p, o); this.era = q; this.din += dt;
-    this.v = min(this.v + 240 * dt, 256); p.vx = this.v; p.vy = 0; p.f = 1; p.x += this.v * dt; p.y = this.quota(p.x); this.bx = p.x; this.giro += this.v * dt / 15;
+    this.v = min(this.v + 240 * dt, this.arriva ? clamp((this.x1 - p.x) * 1.7, 90, 256) : 256); p.vx = this.v; p.vy = 0; p.f = 1; p.x += this.v * dt; p.y = this.quota(p.x); this.bx = p.x; this.giro += this.v * dt / 15;
     this.ang = damp(this.ang, atan2(this.quota(p.x + 24) - this.quota(p.x - 24), 48), 14, dt); if (o && !o.fatto && o.x - p.x < (o.dorme ? -6 : 46)) o.incontro(lv);
   }
   suona(lv, p, o) { this.din = 0; Sfx.dindin(); if (o && o.x - p.x < 340) o.senti(lv); }
-  scende(lv, p) { this.st = 2; this.bv = this.v; p.vx = 230; p.vy = -430; Sfx.molla(); lv.dire(perMe('Parcheggiata in doppia fila. Per tradizione.', 'Parcheggiata dritta. Dentro le righe.'), 2); }
+  scende(lv, p) { this.st = 2; this.bv = this.v; p.vx = this.arriva ? 150 : 230; p.vy = this.arriva ? -270 : -430; Sfx.molla(); if (this.dice[1]) lv.dire(this.dice[1], 2); }
   pilota(lv, p) { const o = this.prossimo(p); return { salta: !!o && !o.dorme && o.x - p.x < 230, su: 0 }; }
-  posa(P, t, lv, n) { const f = q => [2 + 11 * cos(q), -21 + 11 * sin(q), .2 * sin(q) - .1], b = this.din < .3 ? sin(this.din * 40) * 2 : 0; return { ...P, hx: -14, hy: -7 + sin(this.giro * 2) * .8, le: .3, hr: -.12, nf: f(this.giro), ff: f(this.giro + PI), nh: n ? [21, 9] : [34, 20], fh: [29, 21 + b], ex: P.ex === 'ok' ? 'happy' : P.ex, sw: -8 }; }
+  posa(P, t, lv, n) { return this.mono ? inMonopattino(P, t, n, this.din) : inSella(P, this.giro, n, this.din); }
   dietro(c, lv, p) { soft(c, p.x, p.y + 1, 44, 6, '#1d0c36', .5); this.ruota(c, p.x, p.y, 0, lv.t); }
   davanti(c, lv, p) {
-    this.ruota(c, p.x, p.y, 1, lv.t); const k = this.din / .5; if (k < 1) { const x = p.x + 26, y = p.y - 62; for (const r of [16, 30, 44]) { c.strokeStyle = `rgba(255,214,90,${(1 - k) * .9})`; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, r * (.5 + k * .7), -.8, .5); c.stroke(); } sign(c, 'Drin!', x + 30, y - 24 - k * 12, 17 * E.back(min(1, k * 4)), { al: 'center', col: '#ffd65a', ol: INK, olw: 30, wt: .2 }); }
+    this.ruota(c, p.x, p.y, 1, lv.t); drin(c, p.x + 26, p.y - 62, this.din / .5);
   }
-  ruota(c, x, y, parte, t) { c.save(); c.translate(x, y + 1); if (this.ang) c.rotate(this.ang); c.scale(KS, KS); bicicletta(c, this.giro, parte, t); c.restore(); }
+  ruota(c, x, y, parte, t) { c.save(); c.translate(x, y + 1); if (this.ang) c.rotate(this.ang); c.scale(KS, KS); (this.mono ? monopattino : bicicletta)(c, this.giro, parte, t); c.restore(); }
   scritte(c, lv) { const o = this.prossimo(lv.p); if (!o || o.x - lv.p.x > 340) return; if (o.dorme) lv.avviso(o.prova ? 'Prova: zitto, dorme!' : 'Zitto, dorme!', 0, 1, BLU_FERMO); else lv.avviso(o.prova ? 'Prova: suona!' : 'Suona!', 1, 1); }
+}
+/* le pose di chi guida: seduto sui pedali, o in piedi sulla pedana. din: da quanto ha suonato */
+function inSella(P, giro, n, din) { const f = q => [2 + 11 * cos(q), -21 + 11 * sin(q), .2 * sin(q) - .1], b = din < .3 ? sin(din * 40) * 2 : 0; return { ...P, hx: -14, hy: -7 + sin(giro * 2) * .8, le: .3, hr: -.12, nf: f(giro), ff: f(giro + PI), nh: n ? [21, 9] : [34, 20], fh: [29, 21 + b], ex: P.ex === 'ok' ? 'happy' : P.ex, sw: -8 }; }
+function inMonopattino(P, t, n, din) { const b = din < .3 ? sin(din * 40) * 2 : 0; return { ...P, hx: -13, hy: -19 + sin(t * 9) * .7, le: .1, hr: -.05, nf: [-24, -17, 0], ff: [-6, -17, 0], nh: n ? [19, 13] : [37, 18], fh: [32, 16 + b], ex: P.ex === 'ok' ? 'happy' : P.ex, sw: -8 }; }
+/* il campanello che si vede: k va da 0 a 1, f = -1 se si va verso sinistra */
+function drin(c, x, y, k, f = 1) {
+  if (k >= 1) return; for (const r of [16, 30, 44]) { c.strokeStyle = `rgba(255,214,90,${(1 - k) * .9})`; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); f > 0 ? c.arc(x, y, r * (.5 + k * .7), -.8, .5) : c.arc(x, y, r * (.5 + k * .7), PI - .5, PI + .8); c.stroke(); }
+  sign(c, 'Drin!', x + 30 * f, y - 24 - k * 12, 17 * E.back(min(1, k * 4)), { al: 'center', col: '#ffd65a', ol: INK, olw: 30, wt: .2 });
 }
 /* la freccia gialla che dice dove salire */
 function saliQui(c, x, y, t, k = 1) { c.save(); c.translate(x, y + sin(t * 4) * 4); c.scale(k, k); poly(c, [-10, -14, 10, -14, 0, 0], INK); poly(c, [-6.4, -12.4, 6.4, -12.4, 0, -3.4], '#ffce4a'); c.restore(); }
-/* la bici quando non ci sta su nessuno: aspetta all'inizio e, una volta scesi, si ferma da sola */
+/* la bici (o il monopattino) quando non ci sta su nessuno: aspetta all'inizio e, una volta scesi, si ferma da sola */
 class BiciFerma {
   constructor(T) { this.T = T; }
   get x() { return this.T.bx; }
-  passo(dt) { const T = this.T; if (T.st === 2 && T.bv > 0) { T.bx += T.bv * dt; T.giro += T.bv * dt / 15; T.bv = max(0, T.bv - 210 * dt); T.ang = 0; } }
+  passo(dt, lv) {
+    const T = this.T, p = lv.p; if (T.st === 2 && T.bv > 0) { T.bx += T.bv * dt; T.giro += T.bv * dt / 15; T.bv = max(0, T.bv - 210 * dt); T.ang = 0; }
+    /* se la si supera con un salto o con un volo, è lei che raggiunge chi deve guidarla, col gatto al manubrio, e poi gli sta sotto finché non ci sale */
+    if (!T.st && lv.modo === 'gioca') { const X = T.arriva ? T.x1 : T.x0 + 290; if (p.x > T.bx && (T.arriva || p.x < X)) T.segue = 1; if (T.segue) { const d = min(p.x, X) - T.bx, q = min(d, 1100 * dt); if (d > 0) { T.bx += q; T.giro += q / 15; } } }
+  }
   draw(c, lv) {
-    const T = this.T; if (lv.tratto === T) return; const x = T.bx, y = T.quota(x); soft(c, x, y + 1, 44, 6, '#1d0c36', .45); T.ang = 0; T.ruota(c, x, y, 0, lv.t); T.ruota(c, x, y, 1, lv.t);
+    const T = this.T; if (lv.tratto === T) return; const x = T.bx, y = T.quota(x); soft(c, x, y + 1, 44, 6, '#1d0c36', .45); T.ang = 0;
+    /* il monopattino resta di traverso, come tutti i monopattini */
+    c.save(); if (T.mono && T.st === 2) { const q = E.io(clamp(1 - T.bv / 130, 0, 1)); c.translate(x, y); c.transform(1 - .42 * q, .17 * q, 0, 1, 0, 0); c.translate(-x, -y); } T.ruota(c, x, y, 0, lv.t); T.ruota(c, x, y, 1, lv.t); c.restore();
     if (!T.st) { glow(c, x, y - 40, 60, '#ffe08a', .35 + .12 * sin(lv.t * 4)); saliQui(c, x, y - 90, lv.t); }
   }
 }
-/* parte 0: quello che sta dietro alle gambe; parte 1: il pedale vicino, il manubrio e il cestino, dove un gatto si fa scarrozzare */
-function bicicletta(c, giro, parte, t) {
+/* Micky arriva in bici da De Luca. Quando si gioca con Saso, al tavolino non c'è ancora nessuno: appena lui è quasi lì, Micky spunta dall'altra parte
+   della strada, suona, frena, parcheggia dritto e scende. Finché non è sceso (pronto) il livello aspetta */
+class InBici {
+  constructor(lv) { const m = lv.D.meta; Object.assign(this, { xm: m.x, y: m.y, x1: m.x + 114 }); this.reset(); }
+  reset() { Object.assign(this, { st: 0, t: 0, x: 0, giro: 0, din: 9 }); }
+  get pronto() { return this.st > 2; }
+  suona() { this.din = 0; Sfx.dindin(); }
+  passo(dt, lv) {
+    const p = lv.p; this.t += dt; this.din += dt;
+    if (!this.st) { if (lv.modo === 'arrivo' || lv.modo === 'gioca' && p.g && p.x > this.xm - 400 && abs(p.y - this.y) < 30) { this.st = 1; this.x = max(lv.cam.x + V.W, this.xm + 400) + 90; this.suona(); } return; }
+    if (this.st === 1) { const d = this.x - this.x1, v = clamp(d * 3.2, 56, 390), x = max(this.x1, this.x - v * dt); if (d > 230 && x - this.x1 <= 230) this.suona(); this.giro += (this.x - x) / 15; this.x = x; if (x <= this.x1) { this.st = 2; this.t = 0; Sfx.molla(); } }
+    else if (this.st === 2 && this.t > .7) { this.st = 3; this.t = 0; }
+  }
+  draw(c, lv) {
+    const { st, x, xm, y } = this, t = lv.t, su = st === 1; if (!st) return;
+    const ruota = parte => { c.save(); c.translate(x, y + 1); c.scale(-KS, KS); bicicletta(c, this.giro, parte, t); c.restore(); }, micky = (X, Y, P) => { c.save(); c.translate(X, Y + 1); c.scale(-KS, KS); person(c, lv.dM, P, { ol: 2.3 }); c.restore(); };
+    soft(c, x, y + 1, 44, 6, '#1d0c36', .5); ruota(0); if (su) micky(x, y, inSella({ ...POSE.idle(t, 2), ex: 'happy' }, this.giro, 0, this.din)); ruota(1); if (su) { drin(c, x - 26, y - 62, this.din / .5, -1); return; }
+    /* un saltello giù dalla sella e due passi: poi saluta */
+    const u = st > 2 ? 1 : this.t / .7, X = lerp(x - 8, xm, u), h = u < .45 ? 20 * (1 - u / .45) + 34 * sin(u / .45 * PI) : 0, P = st > 2 ? POSE.wave(t, 2) : h ? POSE.jump(u < .2 ? -300 : 300, t) : POSE.run(this.t * 1.9, .55, t); P.ex = lv.qui ? 'love' : 'happy'; soft(c, X, y + 1, 32, 6, '#1d0c36', .5); micky(X, y - h, P);
+  }
+}
+/* il monopattino di Saso. Parte 0: quello che sta dietro alle gambe; parte 1: il manubrio e il gatto, in piedi a prua */
+function monopattino(c, giro, parte, t) {
+  const S = '#2f2742', tubo = (w, col, ...q) => { ln(c, INK, w + 4, ...q); ln(c, col, w, ...q); }; c.lineCap = c.lineJoin = 'round';
+  if (!parte) {
+    for (const x of [-40, 44]) { ell(c, x, -11, 12, 12, INK); ell(c, x, -11, 10, 10, S); ell(c, x, -11, 5.6, 5.6, '#e8e2f2'); for (let i = 0; i < 3; i++) { const a = giro * 1.4 + i * PI / 3; ln(c, S, 1.6, x - cos(a) * 5, -11 - sin(a) * 5, x + cos(a) * 5, -11 + sin(a) * 5); } }
+    tubo(6, '#e2452f', 44, -13, 37, -52, 32, -94); ink(c, 2.2, INK, (p, F) => { bz(c, [-54, -20, -48, -29, -32, -28, -27, -19, -10, -19, 12, -19, 28, -19, 32, -22, 35, -27, 38, -32, 41, -31, 43, -29, 45, -27, 40, -18, 36, -12, 30, -11, 10, -11, -10, -11, -28, -11, -32, -19, -44, -23, -54, -20]); F('#e2452f'); if (p) { ln(c, 'rgba(255,255,255,.5)', 2, -24, -16.6, 24, -16.6); heart(c, 1, -14.4, 0, '#fff'); } });
+  } else {
+    tubo(3.6, S, 21, -97, 41, -94); ell(c, 39, -80, 6.4, 6.4, INK); ell(c, 39, -80, 4.6, 4.6, '#fff6c8'); ell(c, 34, -101, 5, 4, INK); ell(c, 34, -101.4, 3.4, 2.6, '#ffce4a');
+    c.save(); c.translate(17, -20); c.scale(.56, .56); gatto(c, t, 0, 1); c.restore();
+  }
+}
+/* la bici di Micky. Parte 0: quello che sta dietro alle gambe; parte 1: il pedale vicino, il manubrio e il cestino, dove si fa scarrozzare il gatto
+   arancione di De Luca (a meno che sia già sceso: vuota) */
+function bicicletta(c, giro, parte, t, vuota) {
   const A = [-36, -20], B = [38, -20], M = [2, -21], T = '#1f9a93', S = '#2f2742', tubo = (w, col, ...q) => { ln(c, INK, w + 4, ...q); ln(c, col, w, ...q); }; c.lineCap = c.lineJoin = 'round';
   const pedivella = q => { const x = M[0] + 11 * cos(q), y = M[1] + 11 * sin(q); tubo(3, '#d9d2e6', M[0], M[1], x, y); rrect(c, x - 7, y - 2.4, 14, 5, 2); c.fillStyle = INK; c.fill(); };
   if (!parte) {
@@ -3387,18 +3453,18 @@ function bicicletta(c, giro, parte, t) {
     ink(c, 2.2, INK, (p, F) => { rrect(c, -68, -78, 34, 34, 5); F('#e2452f'); if (p) { c.fillStyle = 'rgba(60,5,40,.22)'; c.fillRect(-68, -78, 9, 34); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-58, -76, 21, 3); c.beginPath(); heartPath(c, -49, -62, 9); c.fillStyle = '#fff3c0'; c.fill(); } });
   } else {
     pedivella(giro); tubo(3.4, S, 27, -66, 24, -80, 34, -80); ell(c, 30, -84, 5, 4, INK); ell(c, 30, -84.4, 3.4, 2.6, '#ffce4a');
-    c.save(); c.translate(52, -66 + sin(giro) * .8); c.scale(.5, .5); gatto(c, t, 0, 1); c.restore(); ink(c, 2.2, INK, (p, F) => { poly(c, [36, -70, 68, -70, 63, -47, 41, -47]); F('#c98a52'); if (p) for (const y of [-64, -57, -51]) ln(c, 'rgba(90,40,20,.5)', 1.6, 38, y, 66, y); });
+    if (!vuota) { c.save(); c.translate(52, -66 + sin(giro) * .8); c.scale(.5, .5); gatto(c, t, 0, 0); c.restore(); } ink(c, 2.2, INK, (p, F) => { poly(c, [36, -70, 68, -70, 63, -47, 41, -47]); F('#c98a52'); if (p) for (const y of [-64, -57, -51]) ln(c, 'rgba(90,40,20,.5)', 1.6, 38, y, 66, y); });
   }
 }
-/* chi si incontra in bici: i piccioni, la sciura con la spesa e i turisti stanno in mezzo; la carrozzina e il nonno dormono, a bordo strada */
+/* chi si incontra per strada: i piccioni, la sciura con la spesa e i turisti stanno in mezzo; la carrozzina e il nonno dormono, a bordo strada */
 const TINTA_M = { c: '#fff0c8', t: .06, line: INK };
 class Passante {
-  constructor(x, y, tipo, prova) { Object.assign(this, { x, y, tipo, prova, dorme: tipo === 'culla' || tipo === 'nonno', t: 9, fatto: 0, via: 0, voce: '' }); const g = (i, o) => ({ ...personaggio(i, 0, 0, { posa: 'idle', k: .7, ex: 'happy', costume: 0 }), ph: 0, ...o }); this.G = tipo === 'turisti' ? [g(311, { posa: 'wave', f: 1 }), g(318, { posa: 'wave', f: -1, ex: 'joy' })] : tipo === 'culla' ? [g(325, { f: -1, ex: 'tender' })] : tipo === 'nonno' ? [g(330, { posa: 'sit', f: 1, ex: 'tender', look: { sk: 1, h: 0, hc: 6, t: 2, tc: 4, b: 3, a: 0 } })] : []; }
+  constructor(x, y, tipo, prova, detto) { Object.assign(this, { x, y, tipo, prova, detto, dorme: tipo === 'culla' || tipo === 'nonno', t: 9, fatto: 0, via: 0, voce: '' }); const g = (i, o) => ({ ...personaggio(i, 0, 0, { posa: 'idle', k: .7, ex: 'happy', costume: 0 }), ph: 0, ...o }); this.G = tipo === 'turisti' ? [g(311, { posa: 'wave', f: 1 }), g(318, { posa: 'wave', f: -1, ex: 'joy' })] : tipo === 'culla' ? [g(325, { f: -1, ex: 'tender' })] : tipo === 'nonno' ? [g(330, { posa: 'sit', f: 1, ex: 'tender', look: { sk: 1, h: 0, hc: 6, t: 2, tc: 4, b: 3, a: 0 } })] : []; }
   reset() { Object.assign(this, { t: 9, fatto: 0, via: 0, voce: '' }); }
   passo(dt) { this.t += dt; }
   /* ha sentito il campanello: chi era in mezzo si sposta, chi dormiva si sveglia */
   senti(lv) {
-    this.fatto = this.via = 1; this.t = 0; if (!this.dorme) { if (this.tipo === 'piccioni') { Sfx.piccione(); lv.fx.piume(this.x, this.y - 20, 8); } else this.voce = this.tipo === 'sciura' ? 'Giovanotto! Piano, che ho le uova!' : 'Oh! Sorry! Scusi! Che bella Milano!'; return; }
+    this.fatto = this.via = 1; this.t = 0; if (!this.dorme) { if (this.tipo === 'piccioni') { Sfx.piccione(); lv.fx.piume(this.x, this.y - 20, 8); } else this.voce = this.detto || (this.tipo === 'sciura' ? 'Giovanotto! Piano, che ho le uova!' : 'Oh! Sorry! Scusi! Che bella Milano!'); return; }
     this.voce = this.tipo === 'culla' ? 'UEEEEE!' : 'Eh? Chi è? È già primavera?'; Sfx.ueee(this.tipo === 'nonno'); if (this.prova) lv.dire('Era una prova. Chi dorme non si sveglia!', 2); else lv.male(this.tipo === 'culla' ? 'Ho svegliato un neonato. Non parla ancora, ma mi odia già.' : 'Ho svegliato un nonno. Adesso racconta tutto, dal 1950.', this.x);
   }
   /* la bici gli arriva addosso: chi dorme resta tranquillo, gli altri si scansano all'ultimo */
@@ -3528,13 +3594,13 @@ class TramCorsa extends Appoggio {
 }
 /* i piccioni della piazzetta: beccano in pace, e quando arriva qualcuno prendono il volo tutti insieme. Non danno fastidio a nessuno */
 class Assemblea {
-  constructor(x, y, n) { Object.assign(this, { x, y, via: 0, sempre: 1, P: Array.from({ length: n }, (_, i) => ({ a: (i - (n - 1) / 2) * 41 + sin(i * 5) * 8, f: sin(i * 7.3) > 0 ? 1 : -1, ph: i * 1.7, k: .62 + (i * 37 % 10) / 60 })) }); }
+  constructor(x, y, n, zitti) { Object.assign(this, { x, y, zitti, via: 0, sempre: 1, P: Array.from({ length: n }, (_, i) => ({ a: (i - (n - 1) / 2) * 41 + sin(i * 5) * 8, f: sin(i * 7.3) > 0 ? 1 : -1, ph: i * 1.7, k: .62 + (i * 37 % 10) / 60 })) }); }
   reset(lv) { if (lv.p.x < this.x - 200) this.via = 0; }
   passo(dt, lv) { if (this.via) { this.via += dt; return; } if (lv.modo === 'gioca' && lv.p.x > this.x - 210 && lv.p.x < this.x + 260 && lv.p.y > this.y - 200) { this.via = .001; Sfx.piccione(); lv.fx.piume(this.x, this.y - 24, 12); } }
   draw(c, lv) {
     const { x, y, via, P } = this, T = lv.t; if (via > 3) return;
     P.forEach((q, i) => { const u = max(0, via - i * .07), X = x + q.a + u * (60 + i * 26) * (q.a < 0 ? -1 : 1) + sin(u * 3 + i) * 14 * min(1, u), Y = y - 13 - u * 150 - u * u * 130, b = u ? 0 : max(0, sin(T * 3.4 + q.ph)) * (sin(T * .9 + q.ph) > -.2 ? 1 : 0); if (!u) soft(c, X, y + 1, 20, 4, '#1d0c36', .4); c.save(); c.translate(X, Y); c.scale((u ? (q.a < 0 ? -1 : 1) : q.f) * q.k, q.k); c.rotate(b * .5); piccione(c, T + q.ph, u ? 1 : 0); c.restore(); });
-    if (via && via < 2) lv.voce(x, y - 74 - via * 30, 'Riunione di condominio sospesa!', E.back(min(1, via * 5, (2 - via) * 6)));
+    if (via && via < 2 && !this.zitti) lv.voce(x, y - 74 - via * 30, 'Riunione di condominio sospesa!', E.back(min(1, via * 5, (2 - via) * 6)));
   }
 }
 _S.scampanio = (t, z) => { for (const q of [0, .17, .62, .79]) { osc('sine', 1660, 1655, t + q, .5, .16, z, { a: .002 }); osc('sine', 2790, 2780, t + q, .26, .07, z, { a: .002 }); } soffia(t + .5, 1.1, .12, z, { ft: 'lowpass', f0: 180, f1: 420, a: .5 }); };
@@ -3557,7 +3623,7 @@ LIVELLI[0] = {
   len: 10000, alto: -400, morte: 900, via: [168, 600], meta: { x: 9512, y: 600 }, cx: .02, cy: .08, luce: { c: '#fff0c8', t: .06 },
   specN: 'Cartoline di Micky', fatto: 'De Luca raggiunta', avanti: 'Vai da Micky',
   /* la versione di Micky */
-  scopoM: 'Obiettivo: alle dieci e mezza di mattina, in punto, da De Luca, in via Porpora 156. Sfogliatelle intere, camicia stirata.', specNM: 'Cartoline di Saso', avantiM: 'Vai da Saso',
+  scopoM: 'Obiettivo: alle dieci e mezza di mattina, in punto, da De Luca, in via Porpora 156. In bici, con le sfogliatelle intere e la camicia stirata.', specNM: 'Cartoline di Saso', avantiM: 'Vai da Saso',
   koM: ['La camicia ha ceduto. La dignità la segue.', 'Milano ne parlerà. In ordine alfabetico.', 'La sciura del secondo piano offre il suo ferro da stiro.'], tonfiM: ['Questo cantiere non era sulla mia mappa.', 'Un buco. Storto, per giunta.', 'Caduto. Ma in modo ordinato.'],
   presoM(lv, i) { const G = Partita.gusti; G.noto[i] = true; lv.dire(['Indizio: Saso adora ' + GUSTI[G.g][1] + '.', 'Indizio: Saso ama ' + PASSIONI[G.p] + '.', 'Indizio: Saso non sopporta ' + FASTIDI[G.f] + '.'][i], 4.2); },
   ko: ['Milano ne parlerà fino alla prossima settimana della moda.', 'Tranquillo: c\'erano solo quaranta turisti a filmare.', 'La sciura del secondo piano ha applaudito.'], tonfi: ['Metro in costruzione. Da sempre.', 'Era un gradino. Forse.', 'Il cantiere: si guarda, non si tocca.'],
@@ -3610,7 +3676,7 @@ LIVELLI[0] = {
     b.casa({ seed: 4, x: 905, w: 330, h: 300, gy: Y, col: '#93bcc6', shop: { x: 938, w: 158, name: 'Frutta', kind: 'limoni+arance+pomodori' }, porta: 1172, ant: 1206 }).tenda(922, 478, 190).fila(950, 250, 6, 42).spec(1206, 244);
     b.deco(1230, 480, 1300, 600, g => vaso(g, 1266, Y, 74, seeded(8), 1)).lamp(1330, Y).fila(1290, 556, 3, 46); bc(1240, '#e2452f'); alb(1300, 230); b.deco(1392, 530, 1482, 604, g => transenna(g, 1394, Y, 82));
     buca(1470, 1650); b.arco(1470, 1652, 520, 110, 5);
-    /* — in bici, su per le rampe — */
+    /* — su per le rampe: Micky in bici, Saso in monopattino — */
     const PED = [[1700, Y], [2292, Y], [2412, 510], [2912, 510], [3032, 420], [3440, 420]], incontri = [[1985, 'piccioni', 1], [2228, 'sciura'], [2556, 'culla', 1], [2800, 'turisti'], [3110, 'nonno']], G = new Pedalata(1700, 3196, PED, []); G.gente = incontri.map(([x, k, prova]) => new Passante(x, G.quota(x), k, prova)); lv.ent.push(...G.gente, new BiciFerma(G)); b.tratto(G);
     const inFila = (x, n) => { for (let i = 0; i < n; i++) { b.rosa(x + i * 40, G.quota(x + i * 40) - 46); if (i % 2) b.rosa(x + i * 40, G.quota(x + i * 40) - 92); } }; inFila(1796, 4); inFila(2064, 4); inFila(2300, 5); inFila(2628, 4); inFila(2880, 5);
     /* le rampe si salgono anche a piedi: sono scalini bassissimi */
@@ -3647,9 +3713,16 @@ LIVELLI[0] = {
     b.deco(7520, 300, 7780, 606, g => edicola(g, 7576, Y, 'Disneyland'), 2).casa({ seed: 21, x: 7800, w: 262, h: 450, gy: Y, num: 150, col: '#cba7bf', shop: { x: 7826, w: 146, name: 'Barbiere', col: '#a8473a', kind: '' }, porta: 8012, finta: 1 }).casa({ seed: 27, x: 8074, w: 296, h: 300, gy: Y, num: 152, col: '#f1ca6c', porta: 8120, finta: 1 }); alb(8420, 236);
     b.fila(6130, 428, 5, 48).arco(6620, 6840, 392, 74, 5).fila(6990, 440, 4, 48).arco(7280, 7500, 392, 74, 5).arco(7550, 7770, 392, 74, 5).fila(7830, 440, 3, 48).spec(7540, 296).bonus(8240, 420);
     /* — la piazzetta di De Luca, in via Porpora 156: un tetto, i piccioni e la fontana col limone, prima del tavolino — */
-    b.casa({ seed: 15, x: 8444, w: 312, h: 300, gy: Y, num: 154, col: '#93bcc6', porta: 8496, cam: 8720 }).lamp(8480, Y).fila(8520, 256, 4, 44).deco(8530, 396, 8740, 452, g => targaPorpora(g, 8634, 417), 4); alb(8830, 260); alb(8946, 230); lv.ent.push(new Assemblea(8878, Y, 6), new Soffio(9090, Y - 110, 148, 3.6, .8)); tizio(205, 9196, Y, { posa: 'wave', f: -1 });
-    b.arco(8770, 8950, 420, 130, 5).picc(8880, 300, 90, 80, .4).piano(9048, Y - 95, 84).fila(9068, Y - 142, 2, 44).arco(9000, 9180, 330, 60, 5);
-    b.deco(8970, 440, 9210, 610, g => fontana(g, 9090, Y, seeded(1)), 1).deco(9210, 480, 9470, 606, g => { sedia(g, 9256, Y); colazione(g, 9302, Y); sedia(g, 9348, Y, -1); colazione(g, 9414, Y, C.mare); }, 2).deco(9520, 300, 9920, 616, g => pasticceria(g, 9560, Y, 300, 210, seeded(2)), 2); alb(9242, 270); alb(9510, 300);
+    const inBici = io() === 'm';
+    b.casa({ seed: 15, x: 8444, w: 312, h: 300, gy: Y, num: 154, col: '#93bcc6', porta: 8496, cam: 8720, finta: inBici }).lamp(8480, Y, inBici ? 134 : 74).deco(8530, 396, 8740, 452, g => targaPorpora(g, 8634, 417), 4); alb(8830, 260); alb(8946, 230); lv.ent.push(new Assemblea(inBici ? 8716 : 8878, Y, 6, inBici), new Soffio(9090, Y - 110, 148, 3.6, .8)); b.piano(9048, Y - 95, 84);
+    if (inBici) {      /* Micky la attraversa in bici, e scende davanti al tavolino. Le sfogliatelle sono tante quante le rose di Saso, ma ad altezza di manubrio.
+         Chi arriva in volo scende lì vicino */
+      const A = new Pedalata(8500, 9296, [[8500, Y], [9296, Y]], [new Passante(8976, Y, 'sciura', 0, 'Ancora lei! Ormai è una frittata!'), new Passante(9196, Y, 'turisti', 0, 'Bravo! Foto! Che bella Milano!')], { arriva: 1, dice: ['La mia bici! L\'ha riportata il gatto.'] });
+      lv.voli = 8450; lv.ent.push(...A.gente, new BiciFerma(A)); b.tratto(A).fila(8660, Y - 46, 6, 40).fila(8700, Y - 92, 3, 80).fila(9030, Y - 46, 4, 40).fila(9070, Y - 92, 2, 80).rosa(9262, Y - 46); lv.saluto = () => 'In bici! E in orario!';
+    } else {
+      b.fila(8520, 256, 4, 44).arco(8770, 8950, 420, 130, 5).fila(9068, Y - 142, 2, 44).arco(9000, 9180, 330, 60, 5); tizio(205, 9196, Y, { posa: 'wave', f: -1 }); lv.ospite = new InBici(lv); lv.saluto = () => 'In orario. E parcheggiata dritta.';
+    }
+    b.picc(8880, 300, 90, 80, .4).deco(8970, 440, 9210, 610, g => fontana(g, 9090, Y, seeded(1)), 1).deco(9210, 480, 9470, 606, g => { if (!inBici) { sedia(g, 9256, Y); colazione(g, 9302, Y); sedia(g, 9348, Y, -1); } colazione(g, 9414, Y, C.mare); }, 2).deco(9520, 300, 9920, 616, g => pasticceria(g, 9560, Y, 300, 210, seeded(2)), 2); alb(9242, 270); alb(9510, 300);
     b.deco(8760, 330, 10080, 470, g => { const R = seeded(8); for (const [x0, x1] of [[8760, 9000], [9000, 9240], [9240, 9456], [9456, 9720]]) lucine(g, x0, 390, x1, 390, 26, 10, R, undefined, 0); }, 3); b.deco(9420, 310, 9492, 392, g => orologioVia(g, 9456, 354, 27), 3); for (const x of [9000, 9240, 9456]) b.deco(x - 6, 380, x + 6, 600, g => { g.fillStyle = '#3a2a4a'; g.fillRect(x - 3, 386, 6, 214); }, 1);
     b.casa({ seed: 16, x: 9920, w: 300, h: 450, gy: Y, col: '#cba7bf', finta: 1 });
   }
@@ -4987,7 +5060,7 @@ class DeLuca extends Incontro {
       const R = seeded(3), F = foglio(), fol = ['#8fae68', '#7d9f62', '#b08a70'];
       sponda(F, -30, W + 20, 566, 23, ['#f4d3a8', '#ecb99a', '#f8e3ba', '#e8ae9c', '#f0dac2'], { h: [84, 158], acqua: 0, foglie: fol, tetto: '#d08e70', fin: 'rgba(90,80,140,.45)', luci: .04 }); F.dipingi(g);
       platano(g, W * .055, Y + 6, 330, seeded(5)); platano(g, W * .955, Y + 6, 300, seeded(9)); strada(g, -10, Y, W + 20, 170, seeded(9), { noL: 1, noR: 1 });
-      pasticceria(g, m - 252, Y + 4, 504, 350, seeded(2)); g.save(); g.translate(W * .9, Y + 34); g.scale(1.55, 1.55); sedia(g, -46, 0); colazione(g, 0, 0, C.mare); g.restore(); panettoni(g, W * .03, Y + 34, 3, 46); targaPorpora(g, max(92, m - 384), 330);
+      pasticceria(g, m - 252, Y + 4, 504, 350, seeded(2)); /* la bici di Micky, parcheggiata dritta: il gatto è già sceso */ soft(g, W * .885, Y + 25, 84, 9, '#1d0c36', .45); for (const q of [0, 1]) { g.save(); g.translate(W * .885, Y + 24); g.scale(-1.36, 1.36); bicicletta(g, .5, q, 0, 1); g.restore(); } panettoni(g, W * .03, Y + 34, 3, 46); targaPorpora(g, max(92, m - 384), 330);
       const xs = [-30, m - 296, m + 296, W + 30]; for (const x of xs.slice(1, 3)) { g.fillStyle = '#3a2a4a'; g.fillRect(x - 4, 170, 8, Y - 170); } for (const i of [0, 2]) lucine(g, xs[i], 178, xs[i + 1], 178, 30, 11, null, undefined, 0); { const x = m + 296; g.fillStyle = '#3a2a4a'; g.fillRect(x, 282, 54, 6); ln(g, '#3a2a4a', 4, x + 4, 314, x + 32, 287); g.fillRect(x + 45, 286, 5, 12); orologioVia(g, x + 47, 328, 28); } grain(g, 1e4, 1e4, .14);
     }), 0, 0, W, 720);
     if (this.ca) cameriera(c, this, this.ca, LIVELLI[0].luce); for (const q of this.su || []) { c.save(); c.translate(q.x, q.y); c.rotate(q.r); c.scale(1.25, 1.25); dolce(c, 0, 1.8); c.restore(); }
@@ -5026,9 +5099,12 @@ class DeLuca extends Incontro {
     yield { k: 'di', chi: 'x', s: 'Offre la casa. Per lo spettacolo.', pos: [clamp((this.ca || { x: V.W / 2 }).x + 10, 200, V.W - 200), 338] }; if (this.ca) this.ca.st = 4; this.S.dolce = a; this.M.dolce = b; this.S.man = this.M.man = 'dolce';
   }
   *copione() { yield aspetta(.6); if (io() === 's') yield* this.daSaso(); else yield* this.daMicky(); yield aspetta(.5); }
+  /* Micky arriva in bici solo al primo appuntamento, cioè solo in questo ricordo: qui spiega perché */
+  *regola() { yield di('m', 'Al primo appuntamento si arriva in bici. Solo al primo: è una regola.', 'smug'); yield di('s', 'E chi l\'ha scritta?', 'think'); yield di('m', 'Io. Stamattina.', 'happy'); }
   *daSaso() {
     const G = Partita.gusti; yield di('m', 'Diciotto! Allora esisti davvero.', 'happy'); yield di('s', 'Saso. «Diciotto» è il nome d\'arte del mio pollice.', 'shy'); yield di('m', 'E adesso dov\'è, il pollice?', 'smug'); yield di('s', 'In tasca. In castigo.', 'worry');
     yield di('m', 'Piacere, Michele. Ma per tutti sono Micky.', 'happy'); yield di('s', 'Micky, come…', 'smug'); yield di('m', 'Come il topo, sì. Orecchie a parte.', 'joy');
+    yield di('s', 'E sei arrivato in bici!', 'love'); yield* this.regola();
     yield* this.mazzo(['Quante! Hai svuotato un vivaio? Profumano di rose e di corsa.', 'Che belle! A casa le sistemo per altezza.', 'Poche ma… no, sono proprio poche. Grazie!']); if (this.nr) this.vasoN = 1; this.M.man = this.S.man = 0;
     yield di('s', 'Ti va un dolce? Offro io.', 'worry'); yield di('m', 'Da De Luca non si dice mai di no. Scegli tu: vediamo se leggi le chat.', 'smug'); this.offre = 's'; const O = shuffle([0, 1, 2, 3]);
     const r = O[yield scegli(O.map(i => ({ s: Cap(GUSTI[i][0]), v: i === G.g ? 3 : i === 1 ? 2 : 1, ic: g => { g.translate(0, -5); dolce(g, i, 1.6); } })))]; this.offre = 0; this.M.dolce = r; this.S.dolce = (r + 1 + floor(random() * 3)) % 4; this.S.man = this.M.man = 'dolce'; Sfx.cuore();
@@ -5044,6 +5120,7 @@ class DeLuca extends Incontro {
   }
   *daMicky() {
     const G = Partita.gusti; yield di('s', 'Ciao! …Visto? Uno solo.', 'happy'); yield di('m', 'Uno. Lo metto a verbale.', 'smug'); yield di('s', 'Saso. Nella foto avevo dietro un po\' più di Monte Bianco.', 'shy'); yield di('m', 'Michele. Ma per tutti Micky. Come il topo, sì. Orecchie a parte.', 'joy');
+    yield di('s', 'E sei arrivato in bici! Con la camicia stirata!', 'love'); yield* this.regola();
     yield pensa('m', 'È puntuale. È carino. Ha un calzino blu e uno nero.', 'think'); yield pensa('m', 'Due su tre. Si può lavorare.', 'smug');
     yield* this.mazzo(['Quante! E le dividi davvero? Allora è una cosa seria.', 'Che bontà! Ne manca qualcuna o è la prospettiva?', 'Una sfogliatella e mezza. Il pensiero però è croccante.']); if (this.nr) this.vasoN = 1; this.M.man = this.S.man = 0;
     yield di('s', 'Adesso però offro io. Anzi: scegli tu per me. Vediamo se mi conosci.', 'smug'); this.offre = 'm'; const O = shuffle([0, 1, 2, 3]);
@@ -5836,7 +5913,7 @@ const SERE_N = ['Ricordo uno', 'Ricordo due', 'Ricordo tre', 'Ricordo quattro', 
 const SI_APRE = ['', 'quando arrivi da De Luca', 'dopo la visita a casa di Saso', 'quando arrivi alla sauna', 'quando arrivi al castello, in sogno', 'dopo due appuntamenti dell\'agenda'];
 /* le tappe di ogni ricordo, come si scelgono da «I ricordi»: nome e che cosa si trova. La terza voce è la versione di Micky */
 const TAPPE_N = [
-  [['La passeggiata', 'A piedi, fino in via Porpora 156.'], ['La colazione', 'Al tavolino, con le rose già raccolte.', 'Al tavolino, con le sfogliatelle già raccolte.']],
+  [['La passeggiata', 'A piedi, fino in via Porpora 156.', 'In bici, fino in via Porpora 156.'], ['La colazione', 'Al tavolino, con le rose già raccolte.', 'Al tavolino, con le sfogliatelle già raccolte.']],
   [['A casa di Saso', 'Da mettere in ordine. In fretta.', 'Con la spesa nella borsa e i nervi saldi.'], ['La cena', 'Al tavolo, con le bacchette.']],
   [['Le vasche', 'Fino al tram, un tuffo alla volta.'], ['La sauna', 'Novanta gradi, dentro un vecchio tram.']],
   [['Il parco', 'Ci si addormenta, e si comincia a sognare.'], ['Il lago', 'I sassi, i fuochi e tre anatre in giuria.'], ['La Tower of Terror', 'L\'ascensore. Quello che cade.']],
@@ -6052,7 +6129,7 @@ const _btnP = document.querySelector('#pad .potere');
 Object.assign(Livello.prototype, {
   iniziaPoteri() {
     const L = POTERI[io()]; Object.assign(this, { en: .55, ip: (Save.d.ip || 0) % L.length, pot: null, spl: null, segni: [], scat: [], ali: 0, usati: 0, lista: L });
-    this.stelle = this.lamp.map(l => ({ x: l.x + 74, y: l.y - 74, ok: false }));
+    this.stelle = this.lamp.map(l => ({ x: l.x + l.sx, y: l.y - 74, ok: false }));
   },
   guaio(e) { if (e.boss) return false; const K = e.constructor; if (K.guaio === undefined || !Object.prototype.hasOwnProperty.call(K, 'guaio')) K.guaio = /\.male\(/.test(e.passo.toString()); return K.guaio; },
   ricarica(k) { const p = this.en >= 1; if (this.pot) return; this.en = min(1, this.en + k); if (this.en >= 1 && !p) { Sfx.pronto(); this.pulsa = 1; if (this.usati < 2 && !this.msg) this.dire(In.touch ? 'Superpotere carico! Tocca la stella.' : 'Superpotere carico! Premi X.', 3.4); } },
@@ -6067,8 +6144,8 @@ Object.assign(Livello.prototype, {
     return true;
   },
   pavimento(x, y, m = 300) { let b = null, d = m; for (const s of this.sol) if (x > s.x && x < s.x + s.w) { const q = abs(s.y - y); if (q < d) { d = q; b = s.y; } } return b; },
-  /* fin dove si può volare: poco prima dell'arrivo si torna a terra */
-  finoA() { return this.D.meta.x - 400; },
+  /* fin dove si può volare: poco prima dell'arrivo si torna a terra. voli: il punto deciso dal livello */
+  finoA() { return this.voli || this.D.meta.x - 400; },
   usaPotere() {
     const p = this.p, B = this.boss; if (this.modo !== 'gioca' || this.spl) return; if (B && B.chiuso && !B.cede()) { Sfx.stecca(); this.scuotiP = .4; return; } if (this.pot) { const X = EFFETTI[this.pot.id]; if (X && X.ancora) X.ancora(this, this.pot); return; } if (this.en < 1) { Sfx.stecca(); this.scuotiP = .4; return; } if (p.stun > 0) return; if (!(B && B.chiuso) && (this.tratto || p.x > this.finoA() - 220) && /razzo|aspira/.test(this.lista[this.ip].id)) this.cambiaPotere();
     const P = this.lista[this.ip]; this.usati++; this.en = 0; this.ip = (this.ip + 1) % this.lista.length; Save.d.ip = this.ip; this.pot = { id: P.id, P, t: 0, d: P.d, v: 260, u: 0 }; this.spl = { t: 0, d: this.usati > 4 ? .75 : 1.05, P }; this.scossa = 0; Sfx.potere(); this.msg = null; this.fatti = 0;
@@ -6122,7 +6199,7 @@ Object.assign(Livello.prototype, {
   /* in volo: Saso sulla bici del rider, Micky a cavallo dell'aspirapolvere */
   inVolo(c, P_) {
     const p = this.p, t = this.t, a = clamp(p.vy / 900, -.3, .3) - .06; c.save(); c.translate(p.x, p.y - 4 + sin(t * 24) * 1.4); c.rotate(a); fiamma(c, -52, -22, 92, t);
-    if (P_.id === 'razzo') { c.save(); c.translate(-40, -14); c.rotate(-.12); c.scale(.86, .86); borsone(c, 2); c.restore(); c.drawImage(spr('bicivola', 130, 90, g => { g.translate(65, 82); bici(g, 0, 0, '#19b5ae'); }), -57, -82, 130, 90); } else { c.save(); c.translate(-2, -10); c.scale(1.1, 1.1); aspirapolvere(c, 2); c.restore(); }
+    if (P_.id === 'razzo') { c.save(); c.translate(-40, -14); c.rotate(-.12); c.scale(.86, .86); borsone(c, 2); c.restore(); c.drawImage(spr('bicivola', 130, 90, g => { g.translate(65, 82); bici(g, 0, 0, '#f4b52c'); }), -57, -82, 130, 90); } else { c.save(); c.translate(-2, -10); c.scale(1.1, 1.1); aspirapolvere(c, 2); c.restore(); }
     c.save(); c.translate(-14, P_.id === 'razzo' ? -14 : -20); c.scale(KS, KS); person(c, this.dS, { t, hy: 8, le: .34, nf: [16, -8, -.2], ff: [2, -16, .3], nh: [31, 22], fh: [33, 18], ex: 'joy', sw: -9, blink: blinkAt(t) }, { ol: 2.3, mantello: 'eroe', alone: this.D.alone }); c.restore(); c.restore();
   },
   /* ---------- cruscotto ---------- */
@@ -6324,17 +6401,12 @@ function salotto(g, W, kw) {
   g.fillStyle = vgrad(g, 0, 720, 'rgba(40,30,90,.18)', [.3, 'rgba(40,30,90,0)'], 'rgba(40,20,80,.14)'); g.fillRect(0, 0, W, 720); grain(g, 1e4, 1e4, .1);
 }
 
-/* ---------- altri aspiranti ---------- */
+/* ---------- il ferro da stiro, per lo sfondo di «Chi vuoi essere?» ---------- */
 const ferroStiro = (c, ol = 2) => ink(c, ol, INK, (p, F) => {
   c.beginPath(); c.moveTo(-26, 0); c.bezierCurveTo(-34, -34, 12, -40, 22, -10); c.lineTo(11, -7); c.bezierCurveTo(5, -25, -20, -24, -14, -2); c.closePath(); F('#2a2533');
   bz(c, [-32, 15, -33, 2, -20, -8, 2, -8, 24, -8, 36, 4, 42, 15, 20, 16, -10, 16, -32, 15]); F('#e2452f'); if (p) { qd(c, 'rgba(255,255,255,.65)', 3, -24, 3, -14, -4, 6, -4); ell(c, 16, 3, 5, 5, '#fffaf0'); ell(c, 16, 3, 2, 2, '#e2452f'); for (const s of [-12, 0]) { ell(c, s, 3, 3.6, 4.2, '#fffaf0'); ell(c, s + 1, 3.6, 1.8, 2.3, INK); } qd(c, INK, 1.8, -10, 9.6, -6, 12.4, -1, 9.6); }
   rrect(c, -34, 14, 78, 8, 3); F('#e9e4f2');
 });
-const monopattino = (c, ol = 2) => {
-  for (const x of [-34, 36]) ink(c, ol, INK, (p, F) => { c.beginPath(); c.arc(x, 0, 11, 0, TAU); F('#3a3150'); if (p) { ell(c, x, 0, 6, 6, '#d8d0e4'); ell(c, x, 0, 2.4, 2.4, INK); } });
-  ink(c, ol, INK, (p, F) => { cap(c, 34, -4, 4, 22, -84, 3.6); F('#19b5ae'); rrect(c, -36, -9, 62, 9, 4); F('#19b5ae'); if (p) { c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(-30, -8, 46, 2.6); } cap(c, 8, -88, 3.4, 38, -82, 3.4); F('#2a2533'); });
-  ell(c, 26, -66, 6, 6, INK); ell(c, 26, -66, 4.2, 4.2, '#fff6c8'); ell(c, 27, -66, 2, 2.4, INK);
-};
 /* foto dei due protagonisti: Saso con il Monte Bianco di vestiti alle spalle, Micky in cucina */
 const FOTO = {
   s(g, w, h) {
@@ -6349,24 +6421,43 @@ const FOTO = {
     const D = dress(Save.d.looks.micky, null, 'cuoco'), P = POSE.idle(.4); Object.assign(P, { ex: 'happy', nh: [15, 19], fh: [21, 24], blink: 0 }); g.save(); g.translate(-w * .13, h * .5 + 172); g.scale(2.4, 2.4); person(g, D, P, { ol: 2, hold: (c, ol) => guantiera(c, 5, ol), holdRot: 0 }); g.restore();
   }
 };
-const _doc = () => Object.assign(Object.create(Doccione.prototype), { x: 0, y: 0, g: 0, u: 0, k: 0, tilt: 0, a: 0, b: 0 });
 const cieloF = (g, w, h, ...st) => { g.fillStyle = vgrad(g, -h / 2, h / 2, ...st); g.fillRect(-w / 2, -h / 2, w, h); };
-const PROFILI = {
-  s: [
-    { nome: 'Piccione', sub: 'a due briciole da te', bio: 'Mangio quello che cade. Cerco storia seria con panino.', si: 'Ti ha rubato la foto profilo. Era un panino.', no: 'Ha fatto spallucce. Con le ali.', fn: (g, w, h) => { cieloF(g, w, h, '#7fc4ea', [.6, '#ffe6c8'], '#ffcf9c'); duomo(g, w * .08, h * .34, w * .86, MARMO_LONT, {}); g.fillStyle = '#d9b8ae'; g.fillRect(-w / 2, h * .32, w, h * .2); g.save(); g.translate(-w * .04, h * .16); g.rotate(-.1); g.scale(3.5, 3.5); piccione(g, .1, 0, 1.2); g.restore(); } },
-    { nome: 'Doccione', sub: 'a centotto metri d\'altezza', bio: 'Sembro freddo, ma sono solo di marmo. Astenersi perditempo.', si: 'Ti risponderà. Fra due o tre secoli.', no: 'Non ha battuto ciglio. Non ne ha.', fn: (g, w, h) => { cieloF(g, w, h, '#4a5aa8', [.6, '#e88aa0'], '#ffc890'); for (const [x, k] of [[-.36, 170], [.36, 200], [.02, 130]]) guglia(g, x * w, h * .5, k, MARMO_LONT); g.fillStyle = MARMO[1]; g.fillRect(-w / 2, h * .34, w * .5, h * .2); g.save(); g.translate(-w * .06, h * .34); g.scale(2.9, 2.9); _doc().draw(g, { t: 0 }); g.restore(); } },
-    { nome: 'Gatto', sub: 'ovunque ci sia una mensola', bio: 'Cerco qualcuno che apra le scatolette. Il resto lo decido io.', si: 'Ha messo mi piace. Per sbaglio, con la zampa.', no: 'Ti ignorava già da prima.', fn: (g, w, h) => { cieloF(g, w, h, '#f5c493', '#e07a5a'); g.fillStyle = '#8a4f3c'; g.fillRect(-w / 2, h * .3, w, 14); g.fillStyle = OMB + '.2)'; g.fillRect(-w / 2, h * .3 + 14, w, h); g.save(); g.translate(w * .27, h * .3); g.scale(2.2, 2.2); vasetto(g, 1.4, .3); g.restore(); g.save(); g.translate(-w * .1, h * .3); g.scale(3.3, 3.3); gatto(g, 1.2, 0, 0, 1.2, {}); g.restore(); } },
-    { nome: 'Tram 18', sub: 'su due binari', bio: 'Arrivo sempre. In ritardo, ma arrivo. Poi arrivo tre volte di fila.', si: 'Arriva fra quattro minuti. O otto.', no: 'È passato lo stesso. Seguito da altri due.', fn: (g, w, h) => { cieloF(g, w, h, '#343c8c', [.6, '#ee8290'], '#ffc890'); velasca(g, w * .3, h * .3, h * .62, ['#f8b8a6', '#b27ca8', '#7f5a9c', '#5f4a8e'], seeded(4), .4); torreUni(g, -w * .32, h * .3, h * .66, ['#f8b8a6', '#b27ca8', '#7f5a9c', '#5f4a8e'], seeded(7), .4); g.fillStyle = '#7c6494'; g.fillRect(-w / 2, h * .3, w, h * .3); g.save(); g.translate(-w * .47, h * .42); g.scale(1.02, 1.02); tram(g, 0, 0, w * .94, { h: 128, da: '18', dest: 'Amore', gatto: 2, filo: 0 }); g.restore(); } },
-    { nome: 'Babà', sub: 'in vetrina', bio: 'Dolce, ma un po\' inzuppato. Al rum. Tutte le sere.', si: 'Ti ha già chiamato «tesoro». Troppo zucchero.', no: 'Affogherà il dispiacere nel rum. Come sempre.', ultimo: 1, fn: (g, w, h) => { cieloF(g, w, h, '#ffe3b5', '#f0a07a'); g.save(); glow(g, 0, 0, w * .6, '#fff6d0', .8); ell(g, 0, h * .33, w * .4, h * .09, '#fffaf0'); ell(g, 0, h * .31, w * .3, h * .055, '#e6d0c0'); g.translate(0, h * .07); g.scale(4.7, 4.7); dolce(g, 1, .9); g.restore(); } }
-  ],
-  m: [
-    { nome: 'Calzino', sub: 'dietro la lavatrice', bio: 'Cerco l\'altra metà. Letteralmente. Era blu a righe.', si: 'Emozionato. Si è infeltrito.', no: 'Resta spaiato. Un minuto di silenzio.', fn: (g, w, h) => { cieloF(g, w, h, '#dff0f4', '#a9ccd8'); rrect(g, -w * .36, -h * .4, w * .72, h * .95, 14); g.fillStyle = '#fffaf0'; g.fill(); ell(g, 0, h * .04, w * .25, w * .25, '#b9adc4'); ell(g, 0, h * .04, w * .21, w * .21, '#4f7fa4'); ell(g, -w * .06, -h * .04, w * .07, w * .05, 'rgba(255,255,255,.5)', -.5); for (const x of [-.24, -.14]) ell(g, x * w, -h * .32, 7, 7, '#d8d0e4'); g.save(); g.translate(w * .06, h * .16); g.rotate(.2); g.scale(3.2, 3.2); calza(g, '#2f64b8', '#fffaf0', 1.3); g.restore(); } },
-    { nome: 'Monopattino', sub: 'di traverso, sul marciapiede', bio: 'Mi trovi ovunque. Soprattutto dove non dovrei essere.', si: 'Si è fermato in mezzo alla chat. Di traverso.', no: 'Lo ritroverai domattina davanti al portone.', fn: (g, w, h) => { cieloF(g, w, h, '#8fd0ee', '#ffe6c0'); platano(g, -w * .34, h * .36, h * .74, seeded(5)); platano(g, w * .36, h * .36, h * .6, seeded(8)); g.fillStyle = '#c9aeb0'; g.fillRect(-w / 2, h * .28, w, h * .3); for (let i = -4; i < 5; i++) ln(g, 'rgba(90,60,110,.3)', 2, i * 44, h * .28, i * 70, h * .5); g.save(); g.translate(0, h * .4); g.rotate(-.22); g.scale(2.1, 2.1); monopattino(g, 1.4); g.restore(); } },
-    { nome: 'Ferro da stiro', sub: 'già in temperatura', bio: 'Tipo caldo, senza pieghe. Con me fili dritto.', si: 'Colpo di vapore. È emozionato.', no: 'L\'hai lasciato freddo.', fn: (g, w, h) => { cieloF(g, w, h, '#ffd9c0', '#f0a08a'); g.fillStyle = '#fffaf0'; g.fillRect(-w / 2, h * .26, w, h * .3); for (let i = 0; i < 12; i++) ln(g, 'rgba(60,100,180,.22)', 5, -w / 2 + i * 28, h * .26, -w / 2 + i * 28 - 20, h * .5); for (const [x, y, r] of [[-.3, -.2, 24], [-.2, -.34, 30], [-.36, -.36, 20], [.34, -.3, 22]]) soft(g, x * w, y * h, r * 2, r * 1.7, '#ffffff', .9); g.save(); g.translate(-w * .02, h * .12); g.scale(2.9, 2.9); ferroStiro(g, 1.3); g.restore(); } },
-    { nome: 'Piccione', sub: 'a due briciole da te', bio: 'Mangio quello che cade. Anche sul tappeto buono.', si: 'Sta arrivando. Chiudi la finestra.', no: 'Niente briciole, niente piccione. Giusto.', fn: (g, w, h) => PROFILI.s[0].fn(g, w, h) },
-    { nome: 'Sfogliatella', sub: 'riccia, appena sfornata', bio: 'Mille strati e nessun segreto. Croccante fuori, tenera dentro.', si: 'È un match! …È anche un dolce. Però è un match.', no: 'Micky. Hai scartato una sfogliatella. Siediti.', ultimo: 1, sf: 1, fn: (g, w, h) => { cieloF(g, w, h, '#cfe8ee', '#8fc4d0'); g.save(); glow(g, 0, -h * .04, w * .62, '#fff6d0', .9); ell(g, 0, h * .34, w * .42, h * .09, '#fffaf0'); ell(g, 0, h * .32, w * .33, h * .06, '#d8e6f0'); g.translate(0, h * .1); g.scale(5, 5); dolce(g, 0, .85); g.restore(); } }
-  ]
+/* ---------- i tre casi umani ---------- */
+/* prima della persona giusta: gli stessi per Saso e per Micky, sempre in quest'ordine. Chiunque abbia aperto un'app così li ha incontrati: fanno ridere
+   con affetto, senza insulti e senza battute sui corpi, e non somigliano a nessuno di vero */
+const ritratto = (g, x, y, k, look, P, o = {}) => { g.save(); g.translate(x, y); g.scale(k * (o.f || 1), k); const r = person(g, dress(look), { ...POSE.idle(.4), blink: 0, ...P }, { ol: 2, ...o }); if (o.poi) o.poi(g, r); g.restore(); };
+const vocale = (g, x, y, w, s, seme, mio) => {
+  rrect(g, x, y + 2.5, w, 34, 15); g.fillStyle = 'rgba(30,16,60,.35)'; g.fill(); rrect(g, x, y, w, 34, 15); g.fillStyle = mio ? '#e6f7d2' : '#fffaf0'; g.fill(); ell(g, x + 18, y + 17, 11, 11, '#1f9a63'); poly(g, [x + 14.6, y + 11, x + 24, y + 17, x + 14.6, y + 23], '#fffaf0');
+  const R = seeded(seme), n = floor((w - 82) / 5); for (let i = 0; i < n; i++) { const a = 2.6 + R() * 8.4 * (.45 + .55 * sin(i / n * PI)); ln(g, i < 2 ? '#1f9a63' : '#a99bb8', 2.6, x + 37 + i * 5, y + 17 - a, x + 37 + i * 5, y + 17 + a); } txt(g, s, x + w - 10, y + 22.5, 15, { al: 'right', b: 1, col: '#5a3a6a' });
 };
+const CASI = [
+  { nome: 'Caso Umano 1', sub: 'a undici minuti di vocale da te', bio: 'Palestra, vocali, palestra. Non scrivo: registro. Mettiti comodo.', si: 'Caso 1: primo vocale, undici minuti. Parla del secondo.', no: 'Caso 1: ti ha mandato un vocale lo stesso. Undici minuti.', fn: (g, w, h) => {
+    /* la foto allo specchio, in palestra, con gli occhiali da sole */
+    cieloF(g, w, h, '#4f5f9c', [.7, '#8b9ed0'], '#a9b8de'); for (const x of [-.34, .03, .4]) { glow(g, x * w, -h * .43, 62, '#fff8d8', .5); rrect(g, x * w - 34, -h * .455, 68, 9, 4); g.fillStyle = '#fffbe6'; g.fill(); }
+    for (const [y, n, r] of [[.02, 4, 12], [.25, 3, 15]]) { g.fillStyle = '#39406e'; g.fillRect(w * .06, y * h + r + 1, w * .5, 6); for (let i = 0; i < n; i++) { const x = w * .15 + i * (r * 3.1), q = ['#e2452f', '#f4b52c', '#1f9a93', '#2f64b8'][i]; ln(g, '#d8d4e8', 5, x - r * .6, y * h, x + r * .6, y * h); for (const s of [-1, 1]) { rrect(g, x + s * r * .78 - r * .36, y * h - r * .8, r * .72, r * 1.6, 3); g.fillStyle = INK; g.fill(); rrect(g, x + s * r * .78 - r * .36 + 1.6, y * h - r * .8 + 1.6, r * .72 - 3.2, r * 1.6 - 3.2, 2); g.fillStyle = q; g.fill(); } } }
+    for (const [a, b] of [[-.5, -.3], [-.38, -.24]]) poly(g, [a * w, h / 2, a * w + 26, h / 2, b * w + 120, -h / 2, b * w + 94, -h / 2], 'rgba(255,255,255,.13)');
+    ritratto(g, -w * .1, h * .5 + 168, 2.4, { sk: 2, h: 0, hc: 0, t: 3, tc: 0, b: 2, a: 2 }, { ex: 'smug', nh: [-21, -17], en: -1, fh: [24, -4], ef: 1, le: -.04, hr: -.06 }, { poi: (c, r) => { c.save(); c.translate(r.fh[0] + 1, r.fh[1] - 2); c.rotate(.12); c.scale(1.12, 1.12); telefono(c, 2, INK); c.restore(); } });
+    vocale(g, -w * .47, h * .335, 178, '11:00', 5); vocale(g, -w * .06, h * .16, 142, '9:48', 9);
+  } },
+  { nome: 'Caso Umano 2', sub: 'a una parete da mamma', bio: 'Cerco l\'anima gemella. Deve piacere a mamma: ha già pronto il questionario.', si: 'Caso 2: ti ha già scritto mamma. Vuole sapere se mangi.', no: 'Caso 2: mamma ci è rimasta male. Lui ancora non lo sa.', fn: (g, w, h) => {
+    /* nella foto profilo c'è anche mamma, con le lasagne */
+    cieloF(g, w, h, '#f6d9c6', '#e8b8a8'); for (let j = 0; j < 7; j++) for (let i = 0; i < 8; i++) { const x = -w * .47 + i * 38 + (j % 2) * 19, y = -h * .44 + j * 40; for (let q = 0; q < 5; q++) ell(g, x + cos(q * TAU / 5) * 4.4, y + sin(q * TAU / 5) * 4.4, 3, 3, 'rgba(200,80,90,.34)'); ell(g, x, y, 2.4, 2.4, 'rgba(255,220,120,.8)'); }
+    cornice(g, -w * .35, -h * .27, 54, 60, -.07, (q, a, b) => { q.fillStyle = '#bfe0ea'; q.fillRect(-a / 2, -b / 2, a, b); q.save(); q.beginPath(); q.rect(-a / 2, -b / 2, a, b); q.clip(); q.translate(-2, b * .5 + 40); q.scale(.54, .54); person(q, dress({ sk: 1, h: 0, hc: 3, t: 1, tc: 5, b: 0, a: 1 }), { ...POSE.idle(.4), blink: 0, ex: 'happy' }, { ol: 2 }); q.restore(); }, '#b98a3a');
+    ritratto(g, -w * .17, h * .5 + 178, 2.36, { sk: 1, h: 0, hc: 3, t: 1, tc: 3, b: 0, a: 1 }, { ex: 'shy', le: .03, hr: .06 });
+    ritratto(g, w * .24, h * .5 + 176, 2.3, { sk: 1, h: 4, hc: 6, t: 1, tc: 4, b: 0, a: 4 }, { ex: 'joy', le: .1, hr: .1, fh: [24, 16], ef: -1, nh: [10, 26] }, { f: -1, farFront: 1 });
+    /* la teglia, che fuma */
+    for (const [x, s] of [[-.2, 1], [-.15, .7], [.3, .8]]) bs(g, 'rgba(255,255,255,.8)', 3.6, [x * w, h * .27, x * w + 7, h * .27 - 12 * s, x * w - 7, h * .27 - 22 * s, x * w + 1, h * .27 - 34 * s]);
+    ink(g, 3.4, INK, (p, F) => { rrect(g, -w * .2, h * .34, w * .54, h * .2, 9); F('#2f64b8'); for (const x of [-.225, .315]) { rrect(g, x * w, h * .37, w * .05, 13, 5); F('#234a94'); } if (p) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(-w * .18, h * .43, w * .5, 3); } });
+    ink(g, 3, INK, (p, F) => { rrect(g, -w * .185, h * .28, w * .51, h * .095, 8); F('#f0a13a'); if (p) { g.save(); g.clip(); g.fillStyle = '#d8402c'; g.fillRect(-w * .2, h * .325, w * .56, 5); g.fillStyle = '#ffe6a0'; g.fillRect(-w * .2, h * .345, w * .56, 5); for (let i = 0; i < 9; i++) ell(g, -w * .16 + i * 16, h * .297, 6.4, 3.4, i % 3 ? '#ffd98a' : '#c8662a'); g.restore(); } });
+  } },
+  { nome: 'Caso Umano 3', sub: 'a un ex di distanza', bio: 'L\'ex? Storia chiusa. Ci sentiamo solo la sera. E la mattina.', si: 'Caso 3: ti ha già chiamato con il nome dell\'ex. Due volte.', no: 'Caso 3: dice che gli ricordi qualcuno.', fn: (g, w, h) => {
+    /* la foto al tramonto, ma strappata: di chi c'era accanto resta la mano */
+    cieloF(g, w, h, '#5a4aa8', [.42, '#f0788a'], '#ffcf86'); glow(g, -w * .3, h * .1, 96, '#fff0b8', .9); ell(g, -w * .3, h * .1, 25, 25, '#fff3c4'); g.fillStyle = vgrad(g, h * .12, h / 2, '#c0608e', '#5a4a98'); g.fillRect(-w / 2, h * .12, w, h * .4); for (let i = 0; i < 9; i++) ln(g, 'rgba(255,230,180,' + (.75 - i * .07) + ')', 2.6, -w * .3 - 24 + (i * 13) % 17 - i, h * .15 + i * 9, -w * .3 + 22 - (i * 7) % 15 + i, h * .15 + i * 9);
+    ritratto(g, -w * .14, h * .5 + 174, 2.4, { sk: 1, h: 1, hc: 2, t: 0, tc: 3, b: 2, a: 0 }, { ex: 'tender', hr: -.05 }, { poi: c => ink(c, 2, INK, (p, F) => { cap(c, 58, -84, 7.4, 27, -96, 6.4); F('#1f9a93'); for (const [x, y] of [[8.6, -99], [8, -95], [9, -91]]) { cap(c, 18, -96.4, 3, x, y, 2.5); F('#dfa277'); } c.beginPath(); c.arc(19, -96, 6, 0, TAU); F('#dfa277'); if (p) ln(c, '#8fe0d0', 2, 25, -103, 28.4, -89.6); }) });
+    const O = []; for (let i = 0; i <= 13; i++) O.push(w * (.25 + .035 * sin(i * 2.1)) + (i % 2 ? 7 : -7), -h / 2 - 4 + i * (h + 8) / 13); const giu = d => { g.beginPath(); g.moveTo(O[0] + d, O[1]); for (let i = 2; i < O.length; i += 2) g.lineTo(O[i] + d, O[i + 1]); g.lineTo(w / 2 + 4, h / 2 + 4); g.lineTo(w / 2 + 4, -h / 2 - 4); g.closePath(); };
+    giu(-4); g.fillStyle = 'rgba(40,16,70,.35)'; g.fill(); giu(0); g.fillStyle = '#ffffff'; g.fill(); giu(8); g.fillStyle = '#f3e3cf'; g.fill(); g.save(); g.translate(w * .425, 0); g.rotate(-PI / 2); txt(g, 'Qui non c\'era nessuno.', 0, 0, 18, { al: 'center', it: true, col: '#8a5a7a' }); g.restore();
+  } }
+];
 const SCHEDE_F = {
   m: { nome: 'Micky', chi: 'm', sub: 'a un tiramisù da te', bio: 'Cucino, stiro e canto Céline. Cerco qualcuno da sfamare.', fn: FOTO.m },
   s: { nome: 'Saso', chi: 's', sub: 'a una consegna da te', bio: 'Do del tu a tutti i rider di Milano. Cerco chi sappia accendere il forno.', fn: FOTO.s }
@@ -6417,13 +6508,14 @@ class Scelta {
 const SW = 300, SH = 632, SY = 44;       /* schermo: misure e distanza dall'alto */
 class Match extends Incontro {
   constructor() {
-    super(0, { c: '#5a4ab8', t: .1 }, 'casa'); const me = io(), P = PROFILI[me]; Object.assign(this, { barraOn: 0, me, lu: lui(), tel: 0, telV: 0, fase: 'carte', chat: [], ora: '20:15', su: 0, conta: 0, contaV: 0, toast: null, mt: -1, carte: [...shuffle(P.filter(p => !p.ultimo)).slice(0, 3), P.find(p => p.ultimo), SCHEDE_F[lui()]], ci: 0, C: { x: 0, y: 0, via: 0, t: 0, v: 0 }, ks: 1.72, km: 1.72, titolo: 1 }); this.S.man = 0; this.rifai = () => new Match(); dropSpr('carta-'); dropSpr('fcuore-');
+    super(0, { c: '#5a4ab8', t: .1 }, 'casa'); const me = io(); Object.assign(this, { barraOn: 0, me, lu: lui(), tel: 0, telV: 0, fase: 'carte', chat: [], ora: '20:15', su: 0, conta: 0, contaV: 0, toast: null, mt: -1, carte: [...CASI, SCHEDE_F[lui()]], ci: 0, C: { x: 0, y: 0, via: 0, t: 0, v: 0 }, ks: 1.72, km: 1.72, titolo: 1 }); this.S.man = 0; this.rifai = () => new Match(); dropSpr('carta-'); dropSpr('fcuore-');
   }
   get kw() { return clamp(V.W / 1280, .78, 1.15); }
   get tx() { return V.W * .665; }
-  /* sugli schermi stretti il telefono è un po' più piccolo e sta sotto «Salta scena»: tz quanto è grande, ty dove comincia */
-  get tz() { return V.W < 1100 ? .87 : 1; }
-  get ty() { return V.W < 1100 ? 144 : SY; }
+  /* dove «Salta scena» gli finirebbe sopra, il telefono è un po' più piccolo e comincia più in basso: tz quanto è grande, ty dove comincia */
+  get sottoSalta() { return this.tx + 172 > Salta.posto()[0]; }
+  get tz() { return this.sottoSalta ? .87 : 1; }
+  get ty() { return this.sottoSalta ? 144 : SY; }
   fuori(saltato) { if (this.uscito) return; this.uscito = 1; this.gioco = 0; Save.d.intro = true; Save.put(); if (!saltato) sblocca('match'); go(() => new Cartello(0)); }
   vive(dt) { if ((this.gocce = (this.gocce || 0) - dt) < 0) { this.gocce = 1.25; Sfx.pioggia(); } this.lampo = max(0, (this.lampo || 0) - dt * 2.4); if ((this.tuona = (this.tuona ?? 3.2) - dt) < 0) { this.tuona = R2(17, 30); this.lampo = 1; Sfx.tuono(); } this.tel = damp(this.tel, this.telV, 6.5, dt); this.su = damp(this.su, this.cmd && this.cmd.k === 'sc' ? 34 : 0, 8, dt); this.C.t += dt; if (this.toast) this.toast.t += dt; for (const m of this.chat) m.t += dt; if (this.mt >= 0) this.mt += dt; }
   /* ---------- sfogliare i profili ---------- */
@@ -6432,7 +6524,7 @@ class Match extends Incontro {
   passa(d) { const C = this.C; if (C.via || !this.gioco) return; C.via = d; C.v = 500; this.dr = null; d > 0 ? Sfx.piace() : Sfx.scarta(); }
   sfoglia(dt) {
     const C = this.C, p = this.carte[this.ci], z = this.tz, y0 = this.ty, tap = In.taps.find(q => abs(q.x - this.tx) < (SW / 2 - 6) * z && q.y > y0 + 70 * z && q.y < y0 + 500 * z); this.gioco = 1;
-    if (C.via) { C.v += 5200 * dt; C.x += C.via * C.v * dt; C.y += 60 * dt; if (abs(C.x) < 460) return 0; const d = C.via; if (!p.chi) { this.toast = { s: d > 0 ? p.si : p.no, t: 0 }; if (p.sf && d > 0) { this.fx.cuori(this.tx, 330, 10); Sfx.cuore(); } this[this.me === 's' ? 'exS' : 'exM'] = p.sf ? (d > 0 ? 'love' : 'shock') : d > 0 ? 'happy' : 'smug'; this.ci++; } Object.assign(C, { x: 0, y: 0, via: 0, t: 0, v: 0 }); this.gioco = 0; return d; }
+    if (C.via) { C.v += 5200 * dt; C.x += C.via * C.v * dt; C.y += 60 * dt; if (abs(C.x) < 460) return 0; const d = C.via; if (!p.chi) { this.toast = { s: d > 0 ? p.si : p.no, t: 0 }; this[this.me === 's' ? 'exS' : 'exM'] = d > 0 ? 'worry' : 'smug'; this.ci++; } Object.assign(C, { x: 0, y: 0, via: 0, t: 0, v: 0 }); this.gioco = 0; return d; }
     if (In.hit.left) this.passa(-1); else if (In.hit.right) this.passa(1);
     if (tap && C.t > .15) this.dr = { x: tap.x, y: tap.y, u: 0 };
     /* si sceglie solo alzando il dito: se il telefono interrompe il gesto, perché si gira o arriva una chiamata, il profilo torna al suo posto */
@@ -6448,7 +6540,7 @@ class Match extends Incontro {
   }
   mazzetto(c) {       /* coordinate dello schermo */
     const p = this.carte[this.ci], n = this.carte[this.ci + 1], Q = this.C, d = clamp(abs(Q.x) / 170, 0, 1);
-    heart(c, 24, 51, 9, C_.cuore); sign(c, 'Profili', 41, 57, 15, { col: C.blu, wt: .16 }); sign(c, this.ci + 1 + '/' + this.carte.length, SW - 18, 57, 13, { al: 'right', col: '#a58aa8', wt: .16 });
+    heart(c, 24, 51, 9, C_.cuore); sign(c, 'Profili', 41, 57, 15, { col: C.blu, wt: .16 }); sign(c, min(this.ci + 1, this.carte.length) + '/' + this.carte.length, SW - 18, 57, 13, { al: 'right', col: '#a58aa8', wt: .16 });
     c.save(); rrect(c, 0, 0, SW, SH, 30); c.clip(); if (n && p) { const k = lerp(.93, 1, d); c.save(); c.translate(SW / 2, 288); c.scale(k, k); c.drawImage(this.profilo(n), -144, -214 + (1 - d) * 14, 288, 434); c.restore(); } c.restore();
     if (p) {
       const e = E.back(min(1, .5 + Q.t * 2)); c.save(); c.translate(SW / 2 + Q.x, 288 + Q.y); c.rotate(Q.x * .0011); c.scale(e, e); c.drawImage(this.profilo(p), -144, -214, 288, 434);
@@ -6494,8 +6586,10 @@ class Match extends Incontro {
   grande(c, dt) {
     const W = V.W, t = this.mt, k = min(1, t * 3); if (t < 0) return; c.save(); c.globalAlpha = k; c.fillStyle = vgrad(c, 0, 720, '#ff7f8a', [.5, '#e2453f'], '#8a1f5c'); c.fillRect(0, 0, W, 720); c.translate(W / 2, 400); c.rotate(t * .12); for (let i = 0; i < 24; i++) { c.rotate(TAU / 24); c.beginPath(); c.moveTo(0, 0); c.lineTo(1100, -72); c.lineTo(1100, 72); c.closePath(); c.fillStyle = i % 2 ? 'rgba(255,240,200,.15)' : 'rgba(0,0,0,0)'; c.fill(); } c.restore();
     for (let i = 0; i < 18; i++) { const q = (t * .16 + i * .137) % 1; heart(c, (i * 173.3 + sin(t + i) * 24) % W, 760 - q * 840, 9 + (i % 4) * 5, 'rgba(255,236,220,' + .4 * k + ')'); }
-    const r = min(148, W * .125), q = E.in(clamp((t - .25) / .5, 0, 1)), urto = t > .75, d = urto ? r * .98 + r * .5 * exp(-(t - .75) * 7) * abs(cos((t - .75) * 17)) : lerp(W * .75, r * .98, q), y = 404; for (const [chi, s] of [['s', -1], ['m', 1]]) { const S = fotoCuore(chi, r); c.save(); c.translate(W / 2 + s * d, y + sin(t * 2.2 + s) * 5); c.rotate(s * (.13 + (urto ? .1 * exp(-(t - .75) * 5) * sin((t - .75) * 24) : 0))); c.drawImage(S, -r * 1.25, -r * 1.16, S.lw, S.lh); c.restore(); }
-    if (urto) { const z = E.elastic(clamp((t - .75) * .9, 0, 1)); glow(c, W / 2, y, 260, '#fff3c0', .7 * exp(-(t - .75) * 1.6) + .15); mostraScritta(c, scritta('È un match!', min(98, W * .8 / lw('È un match!', 1)), '#c9286f'), W / 2, 176, max(.01, z), t); const a = ramp(1.3, 1.8, t); c.globalAlpha = a; txt(c, 'Saso e Micky si piacciono. Adesso bisogna scriversi.', W / 2, 622, 29, { al: 'center', it: true, col: '#fffaf0', ol: '#7a1840', olw: 5 }); c.globalAlpha = ramp(2, 2.4, t) * (.6 + .4 * sin(t * 5)); txt(c, In.touch ? 'Tocca per aprire la chat' : 'Invio per aprire la chat', W / 2, 668, 21, { al: 'center', col: '#ffe3b5' }); c.globalAlpha = 1; }
+    /* dove lo schermo è stretto la scritta passa sotto «Salta scena», e i cuori le fanno posto */
+    const zs = min(98, W * .8 / lw('È un match!', 1)), giu = W / 2 + lw('È un match!', zs) / 2 + zs * .3 > Salta.posto()[0] ? zs * 1.16 - 38 : 0;
+    const r = min(148, W * .125), q = E.in(clamp((t - .25) / .5, 0, 1)), urto = t > .75, d = urto ? r * .98 + r * .5 * exp(-(t - .75) * 7) * abs(cos((t - .75) * 17)) : lerp(W * .75, r * .98, q), y = 404 + giu * .4; for (const [chi, s] of [['s', -1], ['m', 1]]) { const S = fotoCuore(chi, r); c.save(); c.translate(W / 2 + s * d, y + sin(t * 2.2 + s) * 5); c.rotate(s * (.13 + (urto ? .1 * exp(-(t - .75) * 5) * sin((t - .75) * 24) : 0))); c.drawImage(S, -r * 1.25, -r * 1.16, S.lw, S.lh); c.restore(); }
+    if (urto) { const z = E.elastic(clamp((t - .75) * .9, 0, 1)); glow(c, W / 2, y, 260, '#fff3c0', .7 * exp(-(t - .75) * 1.6) + .15); mostraScritta(c, scritta('È un match!', zs, '#c9286f'), W / 2, 176 + giu, max(.01, z), t); const a = ramp(1.3, 1.8, t); c.globalAlpha = a; txt(c, 'Saso e Micky si piacciono. Adesso bisogna scriversi.', W / 2, 622, 29, { al: 'center', it: true, col: '#fffaf0', ol: '#7a1840', olw: 5 }); c.globalAlpha = ramp(2, 2.4, t) * (.6 + .4 * sin(t * 5)); txt(c, In.touch ? 'Tocca per aprire la chat' : 'Invio per aprire la chat', W / 2, 668, 21, { al: 'center', col: '#ffe3b5' }); c.globalAlpha = 1; }
   }
   scena(c, dt) {
     const W = V.W, t = this.t, kw = this.kw, s = this.me === 's', dv = W * .3; if (this.mt > .5) { this.grande(c, dt); return; }
@@ -6511,10 +6605,10 @@ class Match extends Incontro {
     if (this.mt >= 0) { c.fillStyle = 'rgba(255,240,220,' + min(1, this.mt * 2.4) + ')'; c.fillRect(0, 0, W, 720); if (this.mt > .1) this.grande(c, dt); }
   }
   /* ---------- il copione ---------- */
-  *profili(fermo, torna) {
+  *profili(tre, fermo, torna) {
     const me = this.me; this.telV = 1; Sfx.fruscio(1); this.aiuto = In.touch ? 'Trascina la foto: a destra «mi piace», a sinistra «passo».' : 'Trascina la foto o usa le frecce: a destra «mi piace», a sinistra «passo».';
-    while (this.ci < 4) { let r = 0; yield fai(dt => (r = this.sfoglia(dt))); if (this.ci === 1) this.aiuto = null; } this.toast && (this.toast.t = max(this.toast.t, 1.6)); yield aspetta(.7); yield di(me, fermo, 'shock'); let n = 0;
-    for (; ;) { let r = 0; yield fai(dt => (r = this.sfoglia(dt))); if (r > 0) break; this.C.x = -420; yield di(me, torna[min(n++, torna.length - 1)], 'shock'); }
+    while (this.ci < CASI.length) { let r = 0; yield fai(dt => (r = this.sfoglia(dt))); if (this.ci === 1) this.aiuto = null; } yield aspetta(1.2); yield di(me, tre, 'meh'); yield di(me, fermo, 'shock'); let n = 0;
+    for (; ;) { let r = 0; yield fai(dt => (r = this.sfoglia(dt))); if (r > 0) break; this.C.x = -(this.tx + 280) / this.tz; yield di(me, torna[min(n++, torna.length - 1)], 'shock'); }
     this.ci = 9; this[me === 's' ? 'exS' : 'exM'] = 'love'; this.mt = 0; Sfx.rullo(); yield aspetta(.72); Sfx.match(); this.fx.coriandoli(V.W / 2, 300, 60); this.fx.cuori(V.W / 2, 380, 14); yield aspetta(1); yield fai(() => this.ct > 6 || (this.ct > .5 && this.tocco())); this.mt = -1; this.fase = 'chat'; this.fx.a = []; this.titolo = 0;
   }
   *scegliE(op) { const r = yield scegli(op.map(s => ({ s }))); return r; }
@@ -6528,7 +6622,7 @@ class Match extends Incontro {
   *fila(M) { for (const [chi, s, cuore, ex] of M) { yield* this.msg(chi, s, cuore || 0); if (ex) this[this.me === 's' ? 'exS' : 'exM'] = ex; } }
   *daSaso() {
     yield di('s', 'Quattro novembre. Fuori piove. Io, il divano e Tinder: in ordine di comodità.', 'meh'); yield di('s', 'Ancora un profilo e dormo. L\'ho detto anche diciotto profili fa.', 'think');
-    yield* this.profili('Fermi tutti. Questo cucina, stira e canta Céline. In quest\'ordine.', ['No! Pollice, no! Dall\'altra parte!', 'Il telefono si rifiuta. Bravo, telefono.']);
+    yield* this.profili('Tre casi umani in fila. Il quarto potrei essere io.', 'Fermi tutti. Questo cucina, stira e canta Céline. In quest\'ordine.', ['No! Pollice, no! Dall\'altra parte!', 'Il telefono si rifiuta. Bravo, telefono.']);
     yield di('s', 'Un match! Con lui! Calma. Serve una frase intelligente.', 'worry');
     const O = ['Film Marvel: da quale si comincia?', 'Disney: quale ti fa piangere di più?', 'Se domani si parte, dove andiamo?'], r = yield* this.scegliE(O); yield di('s', 'Perfetta. Prima però un «ciao». Uno.', 'smug');
     this.aiuto = In.touch ? 'Fermalo! Tocca lo schermo!' : 'Fermalo! Premi Spazio!'; yield* this.raffica(); this.aiuto = null; yield di('s', 'Uno. Avevo detto uno.', 'shock');
@@ -6553,7 +6647,7 @@ class Match extends Incontro {
   }
   *daMicky() {
     yield di('m', 'Quattro novembre. Piove. Cucina: lucida. Camicie: stirate. Spezie: in ordine alfabetico. E adesso?', 'smug'); yield di('m', 'Adesso Tinder. Dieci minuti. Ho messo il timer.', 'think');
-    yield* this.profili('Bel sorriso. Dietro, una montagna di vestiti. O è il Monte Bianco?', ['No, aspetta. Fammi rivedere il Monte Bianco.', 'Anche il dito è d\'accordo: si torna indietro.']);
+    yield* this.profili('Tre casi umani. Numerati, almeno: apprezzo l\'ordine.', 'Bel sorriso. Dietro, una montagna di vestiti. O è il Monte Bianco?', ['No, aspetta. Fammi rivedere il Monte Bianco.', 'Anche il dito è d\'accordo: si torna indietro.']);
     yield di('m', 'Un match! Vediamo se sa scrivere.', 'happy'); this.aiuto = In.touch ? 'Contali: un tocco per ogni messaggio.' : 'Contali: premi Spazio a ogni messaggio.'; yield* this.raffica(); this.aiuto = null; const n = this.conta;
     yield di('m', n === 18 ? 'Diciotto «ciao». Contati al volo, uno per uno.' : 'Io ne ho contati ' + n + '. Ricontiamo… Diciotto.', n === 18 ? 'smug' : 'think'); this.conta = 18; this.contaZ = .25; Partita.conta = n === 18 ? 1 : 0;
     yield* this.msg('m', 'Diciotto «ciao». Hai finito?'); yield* this.msg('s', 'Quasi. Ciao.', 1); this.exM = 'joy'; this.contaV = 0; yield di('m', 'Adesso le domande serie. Tre argomenti. Si parte da…', 'think');
