@@ -2,7 +2,9 @@
 
 Un videogioco romantico e comico in italiano, da giocare nel browser: da soli o in due, dal telefono o dal computer.
 
-**Si gioca qui:** https://saso-e-micky.netlify.app
+**Si gioca qui:** https://ildoitprouver-try.github.io/saso-e-micky/
+
+L'indirizzo di prima, https://saso-e-micky.netlify.app, funziona ancora: il gioco è lo stesso, ma Netlify ci mette sopra il suo bollino.
 
 Dopo la prima visita si apre anche senza internet. Sul telefono conviene l'icona nella schermata Home: su iPhone con Condividi in Safari, su Android dal menu di Chrome.
 
