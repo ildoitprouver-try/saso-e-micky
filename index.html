@@ -50,6 +50,7 @@ html.corsa,html.corsa body{height:auto;overflow:visible;overscroll-behavior:auto
 html.corsa body{min-height:9000px}
 html.chiede,html.chiede body{touch-action:pan-y}
 html.corsa .foglietto .carta.ferma{touch-action:none}
+html.lente,html.lente body,html.lente #gioco,html.lente #pad button,html.lente .foglietto .carta{touch-action:auto}
 #tutto{position:fixed;left:0;top:0;width:100%;height:100%;transform-origin:0 0}
 /* la tacca e gli angoli del telefono, da leggere: li usa fit() */
 #grande{position:fixed;left:0;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none}
@@ -343,10 +344,17 @@ function bollino() {
 addEventListener('error', e => { const q = e.target; if (q && q.dataset && q.dataset.netlifySiteId) V.senza = 1; }, true);
 /* la tacca, gli angoli tondi e la barra in fondo: quanto spazio chiede il telefono, da sopra in senso orario */
 const bordi = () => { const q = getComputedStyle(_bordi); return [q.paddingTop, q.paddingRight, q.paddingBottom, q.paddingLeft].map(v => parseFloat(v) || 0); };
+/* la finestra a grandezza naturale. Se la pagina viene ingrandita Safari dice che la finestra è più piccola: chi si fidasse rifarebbe il gioco piccolo, in un
+   angolo. Le proporzioni però restano, e la larghezza del foglio (clientWidth) non cambia. Le misure della finestra si chiedono sempre qui */
+const misuraVera = () => {
+  const w = innerWidth, h = innerHeight, c = document.documentElement.clientWidth; if (!DITO || c < w * 1.01) return [w, h];
+  if (c === V.iw && abs(h * V.iw / (w * V.ih) - 1) < .03) return [V.iw, V.ih];
+  return ingrandita() ? [c, round(h * c / w)] : [w, h];
+}, ingrandita = () => !!window.visualViewport && visualViewport.scale > 1.01;
 /* sdraiato davvero: con la tastiera aperta la finestra è larga e bassa anche in piedi, ma non più larga del lato corto dello schermo */
-const sdraiato = () => innerWidth > innerHeight && (!DITO || innerWidth > 1.08 * min(screen.width, screen.height));
+const sdraiato = () => { const [w, h] = misuraVera(); return w > h && (!DITO || w > 1.08 * min(screen.width, screen.height)); };
 function fit() {
-  const iw = max(innerWidth, 1), ih = max(innerHeight, 1), dpr = window.devicePixelRatio || 1, [bl, ba] = V.bol = bollino(), [su, dx, giu, sx] = bordi(), sc = Game.sc, W0 = V.W, margini = () => [V.sx, V.dx, V.db].join(), m0 = margini();
+  const [fw, fh] = misuraVera(), iw = max(fw, 1), ih = max(fh, 1), dpr = window.devicePixelRatio || 1, [bl, ba] = V.bol = bollino(), [su, dx, giu, sx] = bordi(), sc = Game.sc, W0 = V.W, margini = () => [V.sx, V.dx, V.db].join(), m0 = margini();
   V.girabile = (In.touch || DITO) && ih > iw * 1.1; V.gira = V.girabile && !!Save.d.gira;
   /* il posto del gioco nel foglio, e la misura più grande che ci sta. Con il telefono sdraiato, o con il foglio coricato, il disegno riempie tutto lo
      schermo fino ai bordi veri: anche sotto la tacca, gli angoli tondi e il bollino, e anche con le barre del browser aperte, quando la pagina è larga
@@ -360,7 +368,7 @@ function fit() {
   let s = round(720 * clamp((TEL ? esatto ? h : lato : DITO ? max(h, .93 * min(iw, ih)) : h) * dpr / 720, .34, tetto)) / 720;
   if (DITO && !esatto && V.verso && V.s <= tetto + .001 && abs(s / V.s - 1) < .12) s = V.s;
   const bh = round(720 * s), bw = esatto && abs(bh - h * dpr) < 1 ? round(w * dpr) : round(W * s);
-  V.iw = innerWidth; V.ih = innerHeight; V.orli = [su, dx, giu, sx].join();
+  V.iw = fw; V.ih = fh; V.orli = [su, dx, giu, sx].join();
   Object.assign(_tutto.style, V.gira ? { width: ih - ba + 'px', height: iw + 'px', transform: 'translateX(' + iw + 'px) rotate(90deg)' } : { width: '100%', height: sotto ? ih - ba + 'px' : '100%', transform: sotto ? 'translate(0,0)' : 'none' });
   _tutto.style.setProperty('--bl', bl + 'px'); _tutto.style.setProperty('--ba', ba + 'px');
   V.l = P.x + (P.w - w) / 2; V.t = P.y + (P.h - h) * (tall && V.girabile ? .28 : .5); V.k = 720 / h;
@@ -394,15 +402,17 @@ async function giraSchermo() {
 }
 _gira.addEventListener('click', giraSchermo);
 /* mentre si incolla un codice la tastiera del telefono mangia mezzo schermo: non è un cambio di misura. Se cambia la larghezza sì */
-const scrive = e => !!(e && e.tagName === 'TEXTAREA'), tastiera = () => scrive(document.activeElement) && innerWidth === V.iw;
+const scrive = e => !!(e && e.tagName === 'TEXTAREA'), tastiera = () => scrive(document.activeElement) && misuraVera()[0] === V.iw;
 /* girando il telefono l'avviso a volte arriva tardi, o mai, e le misure giuste arrivano dopo: si guarda a ogni fotogramma, e dopo ogni avviso si rimisura */
 function controllaVista() {
   if (document.hidden) return;
+  /* pagina ingrandita: le dita tornano libere, se no non ci sarebbe modo di rimpicciolirla */
+  if (DITO && ingrandita() !== !!V.lente) document.documentElement.classList.toggle('lente', V.lente = !V.lente);
   if (tastiera()) { V.att = 0; return; }
   /* se il telefono si gira da solo il foglio coricato non serve più: quando lo si raddrizza il gioco è dritto. Deve però restare sdraiato un momento, a
      gioco aperto: uscendo, l'iPhone misura la pagina anche nell'altro verso per farsene una foto, e chi tiene la rotazione bloccata perderebbe la scelta */
   const ora = performance.now(); if (!Save.d.gira || !sdraiato()) V.ori = 0; else if (!V.ori) V.ori = ora; else if (ora - V.ori > 400) { Save.d.gira = 0; Save.put(); }
-  const b = bollino(), w = innerWidth, h = innerHeight; if (b[0] !== V.bol[0] || b[1] !== V.bol[1] || ++V.nb % 30 === 0 && bordi().join() !== V.orli) return fit();
+  const b = bollino(), [w, h] = misuraVera(); if (b[0] !== V.bol[0] || b[1] !== V.bol[1] || ++V.nb % 30 === 0 && bordi().join() !== V.orli) return fit();
   if (w === V.iw && h === V.ih) { V.att = 0; return; }
   if (w === V.pw && h === V.ph) { if (++V.att > (w === V.iw || !DITO ? 9 : 1)) { V.att = 0; fit(); } } else V.att = 0; V.pw = w; V.ph = h;
 }
@@ -410,7 +420,7 @@ let _fitT = [];
 function rimisura() {
   V.ori = 0;
   /* girato mentre si scrive: la tastiera si chiude, se no resterebbe la misura di prima. Sul computer invece si aspetta che la finestra stia ferma */
-  const gira = DITO && innerWidth !== V.iw; if (gira) V.quando = performance.now(); if (gira && scrive(document.activeElement)) document.activeElement.blur();
+  const gira = DITO && misuraVera()[0] !== V.iw; if (gira) V.quando = performance.now(); if (gira && scrive(document.activeElement)) document.activeElement.blur();
   _fitT.forEach(clearTimeout); _fitT = [gira ? 0 : 120, 350, 800, 1500].map(q => setTimeout(() => { if (document.hidden || tastiera()) return; fit(); if (q > 700 && performance.now() - V.quando < 4000 && !Intero.corsa) riporta(); }, q));
 }
 for (const [o, e] of [[window, 'resize'], [window, 'orientationchange'], [window, 'pageshow'], [screen.orientation, 'change'], [window.visualViewport, 'resize'], [document, 'fullscreenchange'], [document, 'visibilitychange']]) if (o && o.addEventListener) o.addEventListener(e, rimisura);
@@ -502,6 +512,22 @@ const dita = new Map();
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) fr.addEventListener(k, e => { dita.delete(e.pointerId); agg(); });
 }
 const pad = on => document.body.classList.toggle('pad', !!on);
+/* due tocchi svelti nello stesso punto, cioè ogni doppio salto, e Safari ingrandisce la pagina di 1,6 volte. touch-action: none non basta: a grandezza
+   naturale quel gesto passa da un'altra strada (_nonBlockingDoubleTapGestureRecognizer e _didNotHandleTapAsClick, in
+   https://github.com/WebKit/WebKit/blob/main/Source/WebKit/UIProcess/ios/WKContentViewInteraction.mm), e lo ferma solo un tocco che la pagina tiene per sé.
+   Sui tasti sono tutti nostri; altrove lo è il secondo di due di fila, perché il primo serve ai click dei fogli e all'audio. Chi striscia non c'entra */
+if ('standalone' in navigator) {
+  const tieni = e => { if (e.cancelable && !V.lente) e.preventDefault(); }; let fine = -1e4, da = [0, 0, false];
+  for (const b of document.querySelectorAll('#pad button')) b.addEventListener('touchstart', tieni, { passive: false });
+  addEventListener('touchstart', e => { const t = e.changedTouches[0]; da = [t.clientX, t.clientY, performance.now() - fine < 500]; }, { passive: true });
+  addEventListener('touchend', e => {
+    const t = e.changedTouches[0]; fine = performance.now();
+    if (da[2] && hypot(t.clientX - da[0], t.clientY - da[1]) < 20 && !(e.target.closest && e.target.closest('button,a,label,input,textarea'))) tieni(e);
+  }, { passive: false });
+  /* un bottone premuto due volte in fretta deve rispondere due volte: gli si lascia il click, ma lo si dà per gestito */
+  addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) e.preventDefault(); });
+  addEventListener('gesturestart', tieni, { passive: false });
+}
 /* niente resta premuto: il dito è rimasto dov'era, i tasti no */
 function molla() {
   In.held = {}; In.down = In.click = false; In.taps.length = 0; In.px = In.py = -999; UI.lock = max(UI.lock, .3); Salta.dito = null; dita.clear();
@@ -10209,7 +10235,7 @@ const Intero = {
      una sua barra, è una stima presa da https://github.com/iftheshoefritz/webula/issues/1068 */
   posa(sdraiati) {
     const si = this.iphone && sdraiati && !V.gira; if (si !== this.corsa) { this.corsa = this.offri = si; document.documentElement.classList.toggle('corsa', si); this.via = this.era = this.lvh = this.sopra = false; this.da = performance.now(); if (!si) this.chiudi(); }
-    V.cima = si && this.barre() <= 40 ? min(86, ceil(44 * V.k * innerWidth / max(screen.width, screen.height))) : 0;
+    V.cima = si && this.barre() <= 40 ? min(86, ceil(44 * V.k * V.iw / max(screen.width, screen.height))) : 0;
     /* lo schermo intero chiesto dal gioco finisce quando il telefono torna in piedi */
     if (!sdraiati && this.nostro && document.fullscreenElement) { this.esco = true; document.exitFullscreen().catch(() => { }); }
   },
