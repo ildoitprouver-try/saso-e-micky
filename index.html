@@ -215,9 +215,12 @@
   I telefoni avvisano tardi e danno misure provvisorie: rimisura() riguarda più volte, controllaVista() a ogni fotogramma.
   Queste regole valgono dove si gioca con il dito (DITO): un portatile con lo schermo a tocco resta un computer, dove la
   finestra si tira con il mouse e niente si sposta al primo tocco. I tocchi si contano da dove il disegno si vede davvero.
-  Con il dito la grana dei disegni (V.s) è la stessa in piedi e sdraiati, così girando il telefono quelli già pronti restano
-  buoni: spr() rifà solo quelli che cambiano misura. Perciò un disegno di spr() che dipende da V.W deve averlo anche nella
-  sua misura o nel suo nome, se no dopo la girata resta quello di prima.
+  Con il dito la grana dei disegni (V.s) è la stessa in piedi e sdraiati, così girando il telefono quelli già pronti
+  restano buoni. Su un telefono sdraiato è quella dello schermo, un punto per punto, anche con «Gioca così»: stirato, il
+  disegno perde il fuoco e trema quando scorre. Se cambia a livello aperto, il livello si ridipinge tutto prima di
+  ripartire. Se il telefono arranca scende un poco, ma dalla scena dopo e senza restare nel salvataggio: è misura(), in
+  10-livello.js. Girando, spr() rifà solo i disegni che cambiano misura. Perciò un disegno di spr() che dipende da V.W
+  deve averlo anche nella sua misura o nel suo nome, se no dopo la girata resta quello di prima.
   Ogni disegno di spr() ha un nome che nessun altro usa: due disegni diversi con lo stesso nome finiscono uno al posto
   dell'altro (è successo ai titoli di coda, con la fila dei pupazzi di neve al posto del cielo).
 
@@ -564,6 +567,8 @@ const cx = cv.getContext('2d', { alpha: false });
 const V = { W: 1280, H: 720, s: 1, cap: 1.5, l: 0, t: 0, k: 1, ver: 0, nb: 0, quando: -1e4, sx: 0, dx: 1280, db: 1280, lar: 1280, cima: 0 };
 /* si gioca con il dito: telefoni e tavolette. Un portatile con lo schermo a tocco resta un computer, anche dopo il primo tocco */
 const DITO = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 500;
+/* un telefono: qui il disegno ha tanti punti quanti ne ha lo schermo, se no si vede sfocato */
+const TEL = DITO && Math.min(screen.width, screen.height) < 500; if (TEL) V.cap = 1.84;
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* i telefoni hanno poca memoria per i disegni: le tele grandi che non servono da un po' si sgonfiano */
@@ -614,11 +619,13 @@ function fit() {
      tre volte la sua altezza. Altrove sta nello spazio libero, fra 4:3 e 20:9 */
   const pieno = DITO && min(iw, ih, screen.width, screen.height) < 500 && (V.gira || iw > ih), posto = (x, y, w, h) => { const a = clamp(w / h, 4 / 3, pieno ? 3.2 : 20 / 9); return { x, y, w, h, a, H: min(h, w / a) }; };
   const P = pieno ? V.gira ? posto(0, 0, ih - ba, iw) : posto(0, 0, iw, ih) : V.gira ? posto(su, 0, ih - ba - su - (ba ? 0 : giu), iw) : posto(sx, su, iw - sx - dx, ih - ba - su);
-  const h = P.H, w = h * P.a, W = round(720 * P.a), tall = !V.gira && P.h > P.w * 1.1, sotto = ba && !V.gira && !pieno; V.fianco = !!(pieno && bl && !V.gira);
-  /* la grana dei disegni. Con il dito è quella del telefono sdraiato anche quando è in piedi, e non cambia per poco: così girandolo restano buoni */
-  const tetto = DITO ? min(V.cap, 1.25) : V.cap; let s = round(720 * clamp((DITO ? max(h, .93 * min(iw, ih)) : h) * dpr / 720, .34, tetto)) / 720;
-  if (DITO && V.verso && V.s <= tetto + .001 && abs(s / V.s - 1) < .12) s = V.s;
-  const bw = round(W * s), bh = round(720 * s);
+  const h = P.H, w = h * P.a, W = pieno ? ceil(720 * P.a - .01) : round(720 * P.a), tall = !V.gira && P.h > P.w * 1.1, sotto = ba && !V.gira && !pieno; V.fianco = !!(pieno && bl && !V.gira);
+  /* la grana dei disegni. Con il dito è quella del telefono sdraiato anche quando è in piedi, e non cambia per poco: così girandolo restano buoni.
+     Un telefono sdraiato, con le barre via o con «Gioca così», la prende dallo schermo, punto per punto: se no il disegno, stirato, perde il fuoco */
+  const lato = min(screen.width, screen.height), esatto = TEL && pieno && (h > .8 * lato || Intero.mai), tetto = TEL || !DITO ? V.cap : min(V.cap, 1.25);
+  let s = round(720 * clamp((TEL ? esatto ? h : lato : DITO ? max(h, .93 * min(iw, ih)) : h) * dpr / 720, .34, tetto)) / 720;
+  if (DITO && !esatto && V.verso && V.s <= tetto + .001 && abs(s / V.s - 1) < .12) s = V.s;
+  const bh = round(720 * s), bw = esatto && abs(bh - h * dpr) < 1 ? round(w * dpr) : round(W * s);
   V.iw = innerWidth; V.ih = innerHeight; V.orli = [su, dx, giu, sx].join();
   Object.assign(_tutto.style, V.gira ? { width: ih - ba + 'px', height: iw + 'px', transform: 'translateX(' + iw + 'px) rotate(90deg)' } : { width: '100%', height: sotto ? ih - ba + 'px' : '100%', transform: sotto ? 'translate(0,0)' : 'none' });
   _tutto.style.setProperty('--bl', bl + 'px'); _tutto.style.setProperty('--ba', ba + 'px');
@@ -797,7 +804,7 @@ const Save = {
      gioco va avanti, ma lo dice. In una finestra privata di Chromium invece si salva finché resta aperta, e il gioco non se ne accorge */
   dura: (() => { try { const k = 'quattro-sere-prova'; localStorage.setItem(k, k); const si = localStorage.getItem(k) === k; localStorage.removeItem(k); return si; } catch (_) { return false; } })()
 };
-Save.load(); if (Save.d.cap) V.cap = clamp(Save.d.cap, .6, 1.5); adegua(Save.d);
+Save.load(); if (TEL) delete Save.d.cap; else if (Save.d.cap) V.cap = clamp(Save.d.cap, .6, 1.5); adegua(Save.d);
 /* dalle quattro sere ai sei ricordi: i salvataggi di prima trovano il loro posto nuovo */
 function adegua(S) {
   const L = a => Array.isArray(a) ? a : [], punti = a => (a = L(a), [a[0] || 0, a[1] || 0, 0, a[2] || 0, round((a[3] || 0) / 2), 0]), livelli = a => (a = L(a), [a[0] || 0, 0, a[1] || 0, a[2] || 0, 0, 0]);
@@ -958,7 +965,7 @@ const UI = {
 /* ---------- gestione delle scene ---------- */
 const Game = { sc: null, next: null, tr: 0, trDir: 0, t: 0, fps: 60, last: 0 };
 function go(make) { if (Game.next) return; Game.next = make; Game.trDir = 1; Game.tr = 0; In.hit = {}; }
-function setScene(s) { const v = Game.sc; if (v && v !== s && v.libera) v.libera(); Game.sc = s; UI.list = []; UI.foc = null; pad(false); if (s.enter) s.enter(); }
+function setScene(s) { if (TEL && V.s > V.cap + .001) fit(); const v = Game.sc; if (v && v !== s && v.libera) v.libera(); Game.sc = s; UI.list = []; UI.foc = null; pad(false); if (s.enter) s.enter(); }
 
 function iris(c, k) {        /* k=0 aperto, k=1 chiuso: sipario a forma di cuore */
   if (k <= 0) return;
@@ -2925,7 +2932,7 @@ const PW = 15, PH = 90, VMAX = 335, SALTO = 900, KS = .72;
 
 class Livello {
   constructor(n) {
-    const D = this.D = LIVELLI[n]; this.n = tappa = n; this.t = 0;
+    const D = this.D = LIVELLI[n]; this.n = tappa = n; this.t = 0; this.grana = V.ver;
     this.main = new Strato(1, 1); this.over = new Strato(1, 1); this.strati = [];
     this.sol = []; this.dyn = []; this.tratti = []; this.zone = []; this.tratto = null; this.boss = null; this.fermo = 0; this.voci = []; this.posti = []; this.avv = null; this.ent = []; this.rose = []; this.spec = []; this.lamp = []; this.bonus = [];
     this.ospite = this.saluto = null;      /* ospite: chi aspetta, quando non sta fermo ma arriva anche lui; saluto: che cosa dice all'incontro */
@@ -2946,6 +2953,8 @@ class Livello {
   /* ---------- aggiornamento ---------- */
   update(dt) {
     if (Game.trDir === 1) return;
+    /* cambiata la grana a livello aperto, si ridipinge tutto prima di ripartire: rifatto camminando, il disegno andrebbe a scatti ai lati */
+    if (this.grana !== V.ver) { this.grana = V.ver; this.prep = this.carica(); }
     if (this.prep) { const t0 = performance.now(); while (performance.now() - t0 < 26) if (this.prep.next().done) { this.prep = null; break; } In.hit = {}; return; }
     this.misura();
     if (In.hit.back && (this.modo === 'gioca' || this.pausa)) { this.pausa = !this.pausa; In.hit.back = false; Sfx.tick(); }
@@ -3089,10 +3098,12 @@ class Livello {
   }
 
   /* ---------- disegno ---------- */
-  /* se il computer arranca, dipinge a risoluzione più bassa (una volta sola) */
+  /* se il computer arranca, dipinge a risoluzione più bassa (una volta sola). Un telefono invece mai sotto gli occhi di chi gioca: scende un poco, dalla
+     scena dopo e solo per questa visita. E chi va a 30 fotogrammi fissi non arranca: è un iPhone in risparmio energetico, e con meno punti si vedrebbe
+     solo peggio. https://github.com/WebKit/WebKit/blob/main/Source/WebCore/platform/graphics/AnimationFrameRate.h */
   misura() {
     if (this.tar || this.pausa || this.modo !== 'gioca') return; const M = this.tempi || (this.tempi = []); if (this.t > .6 && Game.dtv < .5) M.push(Game.dtv); if (M.length < 50) return;
-    this.tar = true; const m = M.sort((a, b) => a - b)[25]; if (m > .0255 && V.s > .62 && !document.hidden) { V.cap = Save.d.cap = max(.6, V.s * (m > .04 ? .6 : .75)); Save.put(); fit(); this.prep = this.carica(); }
+    this.tar = true; const m = M.sort((a, b) => a - b)[25]; if (M[5] > .03 && M[44] < .037) return; if (TEL) { if (m > .0255) V.cap = min(V.cap, 1.25); return; } if (m > .0255 && V.s > .62 && !document.hidden) { V.cap = Save.d.cap = max(.6, V.s * (m > .04 ? .6 : .75)); Save.put(); fit(); this.prep = this.carica(); }
   }
   draw(c, dt) {
     if (this.prep) { velo(c, 1, '#241a4e'); sign(c, 'Un attimo…', V.W / 2, 350, 46, { al: 'center', col: '#fff1d6' }); txt(c, 'Do una lucidata ai colori.', V.W / 2, 410, 25, { al: 'center', it: true, col: '#ffe3b5' }); return; }
@@ -10519,7 +10530,7 @@ if (Intero.iphone) {
   const via = e => { if (!e.touches.length) Intero.dito = false; };
   _scorri.addEventListener('touchstart', () => { Intero.dito = true; Intero.base = scrollY; }, { passive: true }); _scorri.addEventListener('touchend', via, { passive: true }); _scorri.addEventListener('touchcancel', via, { passive: true });
   addEventListener('scroll', () => { if (Intero.aperto) Intero.mosso = performance.now(); }, { passive: true });
-  byId('sco-ok').addEventListener('click', () => { Intero.mai = true; Intero.chiudi(); });
+  byId('sco-ok').addEventListener('click', () => { Intero.mai = true; Intero.chiudi(); fit(); });
   /* girando il telefono da un lato all'altro le barre tornano, e non è colpa di nessuno */
   addEventListener('orientationchange', () => { Intero.sveglio = performance.now(); });
   /* il bordo di un foglio non scorre con lui: un dito che parte da lì muoverebbe la pagina di sotto, e tornerebbero le barre */
